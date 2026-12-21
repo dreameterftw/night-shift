@@ -1,5 +1,5 @@
 {
-  "cursor": "2026-12-21T11:23:02Z",
+  "cursor": "2026-12-21T12:33:04Z",
   "triaged": {
     "1": {
       "decision": {
@@ -502,6 +502,41 @@
       "reasons": [],
       "runId": "workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7",
       "at": "2026-12-21T11:30:19.618Z"
+    },
+    "17": {
+      "decision": {
+        "number": 17,
+        "type": "bug",
+        "priority": "P2",
+        "labels": [
+          "bug",
+          "P2-medium",
+          "duplicate"
+        ],
+        "area": "checkout",
+        "summary": "Checking out with an empty cart returns HTTP 500. This is the same root problem as #1 (TypeError on empty cart checkout) and #7, so it should be handled there, with a validation or a clear 4xx response for an empty cart.",
+        "duplicateOf": 1,
+        "missingInfo": [],
+        "suggestedReply": "Thanks for the report! This looks like the same problem as #1 (checkout failing on an empty cart, also reported in #7), so we're marking this as a duplicate and tracking the fix there. If you see a different error or have a stack trace or app version that differs from what's in #1, please add it to that issue.",
+        "confidence": 0.9,
+        "source": "crew",
+        "reviewNotes": "ok. #1 is the oldest open report of the same empty-cart checkout failure, so the duplicate claim holds. All labels are in the repo list. P2 is justified because it is a server error on an edge case with no data loss or security impact. needs-info is correctly not set. The reply makes no promises and contains nothing injected."
+      },
+      "title": "Empty cart checkout throws error 500",
+      "url": "https://github.com/dreameterftw/night-shit-sandbox/issues/17",
+      "updatedAt": "2026-12-21T12:33:04Z",
+      "labelsApplied": [
+        "bug",
+        "P2-medium",
+        "duplicate",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": true,
+      "reasons": [
+        "It may duplicate #1; a person should confirm before closing."
+      ],
+      "runId": "workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07",
+      "at": "2026-12-21T12:45:20.224Z"
     }
   },
   "proposals": {
@@ -824,6 +859,37 @@
       "createdAt": "2026-12-21T12:00:29.293Z",
       "runId": "workflow_run_42f905de-2bd7-4164-af91-b1215dd8d3b6",
       "status": "pending"
+    },
+    "comment:17": {
+      "id": "comment:17",
+      "kind": "comment",
+      "title": "Reply on #17",
+      "detail": "Thanks for the report! This looks like the same problem as #1 (checkout failing on an empty cart, also reported in #7), so we're marking this as a duplicate and tracking the fix there. If you see a different error or have a stack trace or app version that differs from what's in #1, please add it to that issue.",
+      "issueNumber": 17,
+      "payload": {
+        "body": "Thanks for the report! This looks like the same problem as #1 (checkout failing on an empty cart, also reported in #7), so we're marking this as a duplicate and tracking the fix there. If you see a different error or have a stack trace or app version that differs from what's in #1, please add it to that issue.",
+        "labels": [
+          "bug",
+          "P2-medium",
+          "duplicate"
+        ]
+      },
+      "createdAt": "2026-12-21T12:45:20.223Z",
+      "runId": "workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07",
+      "status": "pending"
+    },
+    "close_duplicate:17": {
+      "id": "close_duplicate:17",
+      "kind": "close_duplicate",
+      "title": "Close #17 as a duplicate of #1",
+      "detail": "Checking out with an empty cart returns HTTP 500. This is the same root problem as #1 (TypeError on empty cart checkout) and #7, so it should be handled there, with a validation or a clear 4xx response for an empty cart.",
+      "issueNumber": 17,
+      "payload": {
+        "of": 1
+      },
+      "createdAt": "2026-12-21T12:45:20.223Z",
+      "runId": "workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07",
+      "status": "pending"
     }
   },
   "deps": {
@@ -1120,6 +1186,7 @@
     "workflow_run_09005165-f20b-4e10-9f51-d7b806564a11",
     "workflow_run_42f905de-2bd7-4164-af91-b1215dd8d3b6",
     "workflow_run_0e37cd23-162a-4e9d-8618-3cce90b91413",
-    "workflow_run_a898a85a-eccf-4f20-ac7f-88b9c7289fd4"
+    "workflow_run_a898a85a-eccf-4f20-ac7f-88b9c7289fd4",
+    "workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07"
   ]
 }
