@@ -4,12 +4,12 @@ Repo: **dreameterftw/night-shit-sandbox** · shift 21/12/2026, 11:30:26 am → 2
 
 Good morning. Here is what happened while you were asleep:
 
-- 5 issue(s) sorted and labelled over 25 cycle(s)
-- 8 outdated package(s), 6 with known vulnerabilities
+- 5 issue(s) sorted and labelled over 26 cycle(s)
+- 6 outdated package(s), 6 with known vulnerabilities
 - 13:20: 01:20 PM: the process stopped: the plug was pulled (demo)
 - 13:20: 01:20 PM: picked up again from step 2 of 6 (Triage); 1 finished step(s) were not repeated
 - SonarQube quality gate: **Passed** ([details](https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift))
-- Needs you: **16** action(s) to approve
+- Needs you: **17** action(s) to approve
 
 ## Waiting for your approval
 
@@ -29,6 +29,7 @@ Good morning. Here is what happened while you were asleep:
 - [ ] Reply on #14
 - [ ] Reply on #15
 - [ ] Reply on #16
+- [ ] Open a PR updating 2 package(s) in package.json
 
 ## Triage
 
@@ -52,10 +53,6 @@ Good morning. Here is what happened while you were asleep:
 
 ## Timeline
 
-- `11:30` Cycle started on dreameterftw/night-shit-sandbox
-- `11:30` Triaged 0 issue(s), labelled 0, 0 need you
-- `11:45` Cycle started on dreameterftw/night-shit-sandbox
-- `11:45` Triaged 0 issue(s), labelled 0, 0 need you
 - `12:00` Cycle started on dreameterftw/night-shit-sandbox
 - `12:00` Triaged 0 issue(s), labelled 0, 0 need you
 - `12:15` Cycle started on dreameterftw/night-shit-sandbox
@@ -112,5 +109,9 @@ Good morning. Here is what happened while you were asleep:
 - `17:00` Triaged 1 issue(s), labelled 1, 0 need you
 - `17:15` Cycle started on dreameterftw/night-shit-sandbox
 - `17:15` Triaged 0 issue(s), labelled 0, 0 need you
+- `17:30` Cycle started on dreameterftw/night-shit-sandbox
+- `17:30` 8 dependencies checked: 6 outdated, 6 vulnerable
+- `17:30` Dependency PR proposed (2 package(s))
+- `17:30` Triaged 0 issue(s), labelled 0, 0 need you
 
 _Written by Night Shift, built with Tirion and run on Omega._
