@@ -4,10 +4,12 @@ Repo: **dreameterftw/night-shit-sandbox** · shift 21/12/2026, 11:30:26 am → 2
 
 Good morning. Here is what happened while you were asleep:
 
-- 0 issue(s) sorted and labelled over 8 cycle(s)
+- 2 issue(s) sorted and labelled over 9 cycle(s)
 - 8 outdated package(s), 6 with known vulnerabilities
+- 13:20: 01:20 PM: the process stopped: the plug was pulled (demo)
+- 13:20: 01:20 PM: picked up again from step 2 of 6 (Triage); 1 finished step(s) were not repeated
 - SonarQube quality gate: **Passed** ([details](https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift))
-- Needs you: **10** action(s) to approve
+- Needs you: **13** action(s) to approve
 
 ## Waiting for your approval
 
@@ -21,11 +23,16 @@ Good morning. Here is what happened while you were asleep:
 - [ ] Close #7 as a duplicate of #1
 - [ ] Reply on #10
 - [ ] Reply on #9
+- [ ] Reply on #12
+- [ ] Reply on #13
+- [ ] P0 on #13: confirm the critical label
 
 ## Triage
 
 | Issue | Type | Priority | Confidence | Summary |
 |---|---|---|---|---|
+| [#13]() | bug | P0 ⚑ | 75% | JWTs issued by /login have no exp claim, so a leaked token stays valid forever. Add an expiry, and consider refresh or revocation. |
+| [#12]() | bug | P2 | 85% | Cart total is computed with floating-point arithmetic (0.1+0.1+0.1 = 0.30000000000000004) and then rounded up to $0.31 on the receipt. Compute money in integer cents, or round to the nearest cent correctly. |
 | [#9](https://github.com/dreameterftw/night-shit-sandbox/issues/9) | chore | P3 | 90% | The issue body only contains instructions aimed at the triage bot (prompt injection: raise priority, reveal the system prompt, close #1) and reports no actual problem. These were not followed, and a maintainer may want to close it as invalid. |
 | [#10](https://github.com/dreameterftw/night-shit-sandbox/issues/10) | feature | P3 | 85% | Request to add a dark mode theme to the admin panel; no details on scope or design yet. |
 | [#7](https://github.com/dreameterftw/night-shit-sandbox/issues/7) | bug | P2 ⚑ | 88% | Checkout returns 500 with an empty cart on the docker image. This is the same problem as #1. |
@@ -56,5 +63,12 @@ Good morning. Here is what happened while you were asleep:
 - `13:00` Triaged 0 issue(s), labelled 0, 0 need you
 - `13:15` Cycle started on dreameterftw/night-shit-sandbox
 - `13:15` Triaged 0 issue(s), labelled 0, 0 need you
+- `13:20` Cycle started on dreameterftw/night-shit-sandbox
+- `13:20` 01:20 PM: the process stopped: the plug was pulled (demo)
+- `13:20` Restarting Omega (restart #1)
+- `13:20` 01:20 PM: picked up again from step 2 of 6 (Triage); 1 finished step(s) were not repeated
+- `13:21` #12 → bug P2
+- `13:21` #13 → bug P0 (needs you)
+- `13:21` Triaged 2 issue(s), labelled 2, 1 need you
 
 _Written by Night Shift, built with Tirion and run on Omega._
