@@ -1,5 +1,5 @@
 {
-  "cursor": "2026-12-21T10:12:59Z",
+  "cursor": "2026-12-21T11:23:02Z",
   "triaged": {
     "1": {
       "decision": {
@@ -469,6 +469,39 @@
       "reasons": [],
       "runId": "workflow_run_8f1b18d7-e009-4500-888d-697388b4e55f",
       "at": "2026-12-21T10:15:20.818Z"
+    },
+    "16": {
+      "decision": {
+        "number": 16,
+        "type": "feature",
+        "priority": "P2",
+        "labels": [
+          "feature",
+          "enhancement",
+          "P2-medium"
+        ],
+        "area": "orders",
+        "summary": "Add an admin-facing CSV export of orders for accounting purposes.",
+        "duplicateOf": null,
+        "missingInfo": [],
+        "suggestedReply": "Thanks for the suggestion! A CSV export of orders for accounting sounds like a useful admin feature. We'll leave it for the maintainers to review. If you can, it would help to know which columns you need (e.g. order ID, date, customer, line items, totals, tax) and whether you need date-range filtering.",
+        "confidence": 0.85,
+        "source": "crew",
+        "reviewNotes": "Labels are all from the repo list and the priority fits a non-urgent feature request, so I kept them. No duplicate: #16 is the only CSV export issue. needs-info stays off because the request is clear enough to act on. I reworded the reply to remove 'we've added it to the backlog', which stated a commitment the maintainers haven't made. I also made the column question clearly optional so it doesn't read as blocking."
+      },
+      "title": "Add CSV export of orders",
+      "url": "https://github.com/dreameterftw/night-shit-sandbox/issues/16",
+      "updatedAt": "2026-12-21T11:23:02Z",
+      "labelsApplied": [
+        "feature",
+        "enhancement",
+        "P2-medium",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": false,
+      "reasons": [],
+      "runId": "workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7",
+      "at": "2026-12-21T11:30:19.618Z"
     }
   },
   "proposals": {
@@ -754,6 +787,20 @@
       },
       "createdAt": "2026-12-21T10:15:20.818Z",
       "runId": "workflow_run_8f1b18d7-e009-4500-888d-697388b4e55f",
+      "status": "pending"
+    },
+    "comment:16": {
+      "id": "comment:16",
+      "kind": "comment",
+      "title": "Reply on #16",
+      "detail": "Thanks for the suggestion! A CSV export of orders for accounting sounds like a useful admin feature. We'll leave it for the maintainers to review. If you can, it would help to know which columns you need (e.g. order ID, date, customer, line items, totals, tax) and whether you need date-range filtering.",
+      "issueNumber": 16,
+      "payload": {
+        "body": "Thanks for the suggestion! A CSV export of orders for accounting sounds like a useful admin feature. We'll leave it for the maintainers to review. If you can, it would help to know which columns you need (e.g. order ID, date, customer, line items, totals, tax) and whether you need date-range filtering.",
+        "labels": []
+      },
+      "createdAt": "2026-12-21T11:30:19.618Z",
+      "runId": "workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7",
       "status": "pending"
     }
   },
@@ -1046,6 +1093,7 @@
     "workflow_run_f047f8ca-526e-44da-bd95-fdea61f5b16e",
     "workflow_run_4fd8e271-7fee-46d1-ac22-c6cd89b079ad",
     "workflow_run_ca597a75-a3fb-452b-b687-f6e6c140a3a9",
-    "workflow_run_ce51e888-7fb3-4275-a300-22d9a8172982"
+    "workflow_run_ce51e888-7fb3-4275-a300-22d9a8172982",
+    "workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7"
   ]
 }
