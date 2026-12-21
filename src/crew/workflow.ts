@@ -184,10 +184,8 @@ const deps = tool({
     const manifestPath = (await gh.getFile("package.json")) ? "package.json" : "requirements.txt";
     const file = await gh.getFile(manifestPath);
     if (!file) {
-      updateCrewState((s) => {
-        s.deps = { checkedAt: new Date().toISOString(), manifest: null, findings: [] };
-      });
-      return { skipped: true, reason: "no manifest" } as never;
+      // Not a completed check: look again next cycle, so a manifest added during the night is picked up.
+      return { skipped: true, reason: "no manifest yet" } as never;
     }
     const findings = await checkDependencies(parseManifest(manifestPath, file.content));
     const summary = summarizeFindings(findings);
