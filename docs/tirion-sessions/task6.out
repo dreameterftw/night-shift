@@ -1,0 +1,14 @@
+I redesigned the dashboard in `web/index.html`, `web/styles.css` and `web/app.js`, following Task 6 in `docs/tirion-redesign-task.md`. `node --check web/app.js` passes, and a script confirmed every `$("id")` in `app.js` exists in the HTML with no duplicate ids. I did not open the page in a browser, so the visual result and the responsive layout are unchecked. The repo has no frontend tests.
+
+All ten page-structure items are built, plus the quiet background. I did not touch any API call or keyboard shortcut. All element ids are kept except `#ticker-icon`, which stays but is no longer updated. I added a few new ones: `shift-hero`, `shift-start`, `shift-end`, `count-issues`, `count-deps`, `ticker-text-dup`, `clock-local`, `clock-utc` and `shift-ends`.
+
+I also removed every `innerHTML` use and the `esc` and `setHtml` helpers. The crew, runs, stats, proposals, issues, deps and P0 banner are now built with `el()`. They rebuild only when their data changes, so hover, focus, animations and a reply being edited survive the 2.5 s polling.
+
+Assumptions and small deviations:
+- The moon glyph on the progress line reuses `#orb`. It sits at the start when idle and at the end once the shift is over, where it turns solid amber.
+- The tonight hero text is a minimum of 40px, so on a 380px screen it is larger than the 28px mobile stat numbers.
+- The footer "shift ends in" countdown uses the server's clock, so a skewed browser clock doesn't throw it off.
+- Emoji are gone from the report list, crew, status and buttons. They remain only in the journal icons and a few toast messages.
+- I added a small guard so an unknown `#hash` no longer hides every tab.
+- `web/index.html` and `web/styles.css` were rewritten with LF line endings. Git warns it will convert them to CRLF on its next touch.
+EXIT 0

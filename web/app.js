@@ -17,12 +17,12 @@ function rnd() {
 function clamp(n, lo, hi) {
   return Math.min(hi, Math.max(lo, n));
 }
-/** Only touch the DOM when the markup really changed, so animations and focus survive the 2.5 s polling. */
-const lastHtml = new WeakMap();
-function setHtml(el, html) {
-  if (lastHtml.get(el) === html) return;
-  lastHtml.set(el, html);
-  el.innerHTML = html;
+/** Only rebuild a node when its data really changed, so animations, hover and focus survive the 2.5 s polling. */
+const lastKey = new WeakMap();
+function changed(node, key) {
+  if (lastKey.get(node) === key) return false;
+  lastKey.set(node, key);
+  return true;
 }
 /** Build a DOM node without markup parsing: props become attributes (className/text are properties), children are text or nodes. */
 function el(tag, props, ...children) {
@@ -49,10 +49,6 @@ function store(key, value) {
 }
 function fmtTokens(n) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
-}
-
-function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 function clock(iso) {
   return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
@@ -103,7 +99,7 @@ function selectTab(name) {
   for (const p of document.querySelectorAll(".panel")) p.hidden = p.id !== `tab-${name}`;
   history.replaceState(null, "", `#${name}`);
 }
-if (location.hash) selectTab(location.hash.slice(1));
+if (document.querySelector(`.tab[data-tab="${CSS.escape(location.hash.slice(1))}"]`)) selectTab(location.hash.slice(1));
 
 // ---------------------------------------------------------------- actions
 $("btn-start").addEventListener("click", (e) => act(e.currentTarget, () => post("/api/shift/start", { hours: Number($("in-hours").value), intervalMin: Number($("in-interval").value) }), "Shift started. Sleep well 🌙"));
@@ -224,7 +220,12 @@ function checkP0(s) {
   }
   const banner = $("p0-banner");
   banner.hidden = !p0Alerts.length;
-  setHtml(banner, p0Alerts.map((a) => `<div class="alert-row"><span>🚨 New P0: <b>#${esc(a.number)}</b> ${esc(a.title)}</span><span class="row gap"><button type="button" class="btn small" data-open="${esc(a.number)}">Open</button><button type="button" class="btn small ghost" data-dismiss="${esc(a.number)}">Dismiss</button></span></div>`).join(""));
+  if (!changed(banner, JSON.stringify(p0Alerts))) return;
+  banner.replaceChildren(...p0Alerts.map((a) => el("div", { className: "alert-row" },
+    el("span", null, "New P0: ", el("b", null, `#${a.number}`), ` ${a.title}`),
+    el("span", { className: "row" },
+      el("button", { type: "button", className: "btn small", "data-open": a.number }, "Open"),
+      el("button", { type: "button", className: "btn small ghost", "data-dismiss": a.number }, "Dismiss")))));
 }
 $("p0-banner").addEventListener("click", (e) => {
   const open = e.target.closest("[data-open]");
@@ -243,20 +244,26 @@ $("p0-banner").addEventListener("click", (e) => {
 // ---------------------------------------------------------------- render
 function renderHeader(s) {
   $("repo").textContent = s.repo || "no repo configured";
+  const running = s.shift.status === "running";
   const shift = $("pill-shift");
-  shift.textContent = `Shift: ${s.shift.status}`;
-  shift.className = `pill ${s.shift.status === "running" ? "ok live" : ""}`;
+  shift.textContent = running ? "On shift" : s.shift.status === "ended" ? "Shift ended" : "Off shift";
+  shift.className = `stat-item ${running ? "live" : ""}`;
   const om = $("pill-omega");
-  om.textContent = s.omega.up ? `Omega: up${s.omega.restarts ? ` · ${s.omega.restarts} restart(s)` : ""}` : "Omega: restarting…";
-  om.className = `pill ${s.omega.up ? "ok" : "warn"}`;
+  om.textContent = s.omega.up ? `Omega up${s.omega.restarts ? ` · ${s.omega.restarts} restart(s)` : ""}` : "Omega restarting…";
+  om.className = `stat-item ${s.omega.up ? "ok" : "warn"}`;
   const sonar = $("pill-sonar");
-  sonar.textContent = `SonarQube: ${s.sonar?.status ?? "-"}`;
-  sonar.className = `pill ${s.sonar?.status === "Passed" ? "ok" : s.sonar?.status === "Failed" ? "bad" : ""}`;
+  sonar.textContent = `Sonar ${s.sonar?.status ?? "-"}`;
+  sonar.className = `stat-item ${s.sonar?.status === "Passed" ? "ok" : s.sonar?.status === "Failed" ? "bad" : ""}`;
   $("studio-link").href = s.omega.studioUrl;
-  $("model").textContent = `model: ${s.model}`;
   const pending = s.proposals.filter((p) => p.status === "pending").length;
   $("badge-needs").hidden = pending === 0;
   $("badge-needs").textContent = pending;
+  const triaged = s.triaged.length;
+  $("count-issues").hidden = triaged === 0;
+  $("count-issues").textContent = triaged;
+  const outdated = s.stats.outdated || 0;
+  $("count-deps").hidden = outdated === 0;
+  $("count-deps").textContent = outdated;
 }
 
 // ---------------------------------------------------------------- theme: moon, dawn, sunrise
@@ -274,13 +281,10 @@ function renderTheme(s) {
   const dawn = ended ? 1 : s.shift.status === "running" ? clamp((p - 0.75) / 0.25, 0, 1) : 0;
   document.documentElement.style.setProperty("--dawn", dawn.toFixed(3));
   document.body.classList.toggle("ended", ended);
+  // the moon glyph rides the progress line: at the start when idle, at the end once the shift is over
   const orb = $("orb");
   orb.classList.toggle("sun", ended);
-  // idle: low on the left; running: an arc from left to right; ended: the sun rises on the right
-  const x = s.shift.status === "running" ? 4 + 92 * p : ended ? 92 : 4;
-  const y = s.shift.status === "running" ? 82 - 62 * Math.sin(Math.PI * p) : ended ? 70 : 82;
-  orb.style.left = `${x.toFixed(2)}%`;
-  orb.style.top = `${y.toFixed(2)}%`;
+  orb.style.left = `${(p * 100).toFixed(2)}%`;
   $("badge-sun").hidden = !ended;
   $("sunrise").hidden = !ended;
 }
@@ -303,25 +307,33 @@ function renderCrew(s) {
     if (newest.status === "running" && s.omega.up) awake = firstOpen;
     if (newest.status === "interrupted" || (newest.status === "running" && !s.omega.up)) halted = firstOpen;
   }
-  const html = s.steps.map((st, i) => {
-    const c = CREW[st.id] || { avatar: "👤", role: st.name, does: "", doing: "Working…" };
+  const rows = s.steps.map((st, i) => {
+    const c = CREW[st.id] || { role: st.name, does: "", doing: "Working…" };
     let cls = "asleep";
-    let avatar = c.avatar;
-    let bubble = `<span class="zzz" aria-hidden="true">zZz</span><span class="sr-only">asleep</span>`;
+    let status = "Asleep";
     if (i === awake) {
       cls = "awake";
-      bubble = `<span class="bubble">${esc(c.doing)}</span>`;
+      status = "Working…";
     } else if (i === halted) {
       cls = "halted";
-      avatar = `${c.avatar}<em class="bolt">⚡</em>`;
-      bubble = `<span class="bubble warn">⚡ Lost power, waiting for restart…</span>`;
+      status = "⚡ Lost power";
+    } else if (newest && newest.completed.includes(st.id)) {
+      cls = "done";
+      status = "Done";
     }
-    return `<button type="button" class="crew-card ${cls}" data-crew="${esc(st.id)}" aria-label="${esc(c.role)}: ${esc(c.does)}. Show the runs"><span class="avatar" aria-hidden="true">${i === halted ? avatar : esc(avatar)}</span><b>${esc(c.role)}</b><span class="muted">${esc(c.does)}</span><span class="talk">${bubble}</span></button>`;
-  }).join("");
-  setHtml($("crew"), html);
+    return { id: st.id, role: c.role, does: c.does, cls, status, title: i === awake ? c.doing : i === halted ? "Lost power, waiting for restart…" : "" };
+  });
+  const crew = $("crew");
+  if (!changed(crew, JSON.stringify(rows))) return;
+  crew.replaceChildren(...rows.map((r, i) => el("li", null,
+    el("button", { type: "button", className: `crew-row ${r.cls}`, "data-crew": r.id, title: r.title || null, "aria-label": `${r.role}: ${r.does}. ${r.status}. Show the runs` },
+      el("span", { className: "crew-num", "aria-hidden": "true" }, String(i + 1).padStart(2, "0")),
+      el("span", { className: "crew-name" }, r.role, r.does ? el("span", null, ` — ${r.does}`) : null),
+      el("span", { className: "crew-leader", "aria-hidden": "true" }),
+      el("span", { className: "crew-status" }, r.status)))));
 }
 $("crew").addEventListener("click", (e) => {
-  if (!e.target.closest(".crew-card")) return;
+  if (!e.target.closest(".crew-row")) return;
   selectTab("tonight");
   $("crew-at-work").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
 });
@@ -329,32 +341,41 @@ $("crew").addEventListener("click", (e) => {
 // ---------------------------------------------------------------- live ticker
 let tickerKey = "";
 function renderTicker(s) {
-  const e = s.journal[0];
-  const key = e ? `${e.at}|${e.message}` : "";
+  const key = s.journal.slice(0, 8).map((x) => `${x.at}|${x.message}`).join("\n");
   if (key === tickerKey) return;
   tickerKey = key;
-  $("ticker-icon").textContent = e ? ICON[e.kind] || "•" : "🌙";
-  $("ticker-text").textContent = e ? `${clock(e.at)} · ${e.message}` : "A quiet night so far…";
-  const inner = $("ticker-inner");
-  inner.classList.remove("slide");
-  void inner.offsetWidth; // restart the slide-in animation
-  inner.classList.add("slide");
+  // a slow marquee of the newest journal messages, newest first, joined by an em dash
+  const text = s.journal.length ? s.journal.slice(0, 8).map((x) => x.message).join(" — ") : "A quiet night so far…";
+  $("ticker-text").textContent = text;
+  $("ticker-text-dup").textContent = text;
+  $("ticker-inner").style.setProperty("--mq-dur", `${clamp(Math.round(text.length * 0.35), 40, 240)}s`);
 }
 
+let skew = 0; // server clock minus browser clock, so the footer countdown follows the server's shift window
+let shiftEndsAt = null;
 function renderShift(s) {
   const running = s.shift.status === "running";
+  const ended = s.shift.status === "ended";
+  skew = Date.parse(s.now) - Date.now();
+  shiftEndsAt = running ? Date.parse(s.shift.endsAt) : null;
   $("shift-idle").hidden = running;
   $("shift-running").hidden = !running;
+  $("shift-bar").style.width = running ? `${(shiftProgress(s) * 100).toFixed(1)}%` : ended ? "100%" : "0%";
+  $("shift-start").textContent = s.shift.startedAt ? clock(s.shift.startedAt) : "--:--";
+  $("shift-end").textContent = s.shift.endsAt ? clock(s.shift.endsAt) : "--:--";
   if (!running) {
-    $("shift-window").textContent = s.shift.status === "ended" ? `Last shift ended ${clock(s.shift.endsAt)}` : "";
+    $("shift-hero").textContent = ended ? "The shift is over. Morning is here." : "The office is empty. Clock out and let the crew take the night.";
+    $("shift-window").textContent = ended ? `Last shift ended ${clock(s.shift.endsAt)}` : "";
+    $("shift-elapsed").textContent = "";
+    $("shift-left").textContent = "";
     return;
   }
   const start = Date.parse(s.shift.startedAt);
   const end = Date.parse(s.shift.endsAt);
   const now = Date.parse(s.now);
+  $("shift-hero").textContent = `The crew is on shift. ${duration(end - now)} until morning.`;
   $("shift-window").textContent = `${clock(s.shift.startedAt)} → ${clock(s.shift.endsAt)} · a cycle every ${s.shift.intervalMin} min`;
-  $("shift-bar").style.width = `${Math.min(100, ((now - start) / (end - start)) * 100).toFixed(1)}%`;
-  $("shift-elapsed").textContent = `${duration(now - start)} on shift`;
+  $("shift-elapsed").textContent = `${duration(now - start)} on shift ·`;
   $("shift-left").textContent = `${duration(end - now)} to go`;
 }
 
@@ -373,8 +394,11 @@ function renderStats(s) {
   const chip = $("cost-chip");
   const cost = s.cost;
   chip.hidden = !cost || typeof cost.usd !== "number";
-  if (!chip.hidden) chip.textContent = `$${cost.usd.toFixed(2)} · ${fmtTokens((cost.inputTokens || 0) + (cost.outputTokens || 0))} tokens`;
-  $("stats").replaceChildren(...tiles.map(([n, label, cls]) => el("div", { className: cls ? `stat ${cls}` : "stat" }, el("b", null, n), el("span", null, label))));
+  if (!chip.hidden) chip.textContent = `$${cost.usd.toFixed(2)} spent · ${fmtTokens((cost.inputTokens || 0) + (cost.outputTokens || 0))} tokens`;
+  $("model").textContent = s.model ? `${chip.hidden ? "" : " · "}${s.model}` : "";
+  const stats = $("stats");
+  if (!changed(stats, JSON.stringify(tiles))) return;
+  stats.replaceChildren(...tiles.map(([n, label, cls]) => el("div", { className: cls ? `stat ${cls}` : "stat" }, el("b", null, n), el("span", null, label))));
 }
 
 function renderRuns(s) {
@@ -397,38 +421,40 @@ function renderRuns(s) {
     $("runs").replaceChildren(el("div", { className: "empty" }, "No cycles yet. Clock out to start the shift, or run a cycle now."));
     return;
   }
-  $("runs").replaceChildren(...s.runs.map((r) => {
-    const steps = s.steps.map((st, i) => {
+  const runs = $("runs");
+  if (!changed(runs, JSON.stringify([s.runs, s.steps.map((st) => st.id)]))) return;
+  runs.replaceChildren(...s.runs.map((r) => {
+    const segs = s.steps.map((st, i) => {
       const done = r.completed.includes(st.id);
       const isNext = !done && (r.completed.length === i);
       let cls = done ? "done" : "";
       if (isNext && r.status === "running") cls = "active";
       if (isNext && r.status === "interrupted") cls = "halted";
       if (isNext && r.status === "failed") cls = "failed";
-      return el("div", { className: `step ${cls}` }, el("i", null, `step ${i + 1}`), st.name);
+      return el("i", { className: `seg ${cls}`, title: `Step ${i + 1}: ${st.name}${done ? " (done)" : ""}` });
     });
-    const resumed = r.resumed ? el("span", { className: "tag resumed" }, "resumed after crash") : null;
+    const resumed = r.resumed ? el("sup", { className: "tag resumed" }, "resumed after crash") : null;
     return el("div", { className: "run" },
-      el("div", { className: "run-head" },
-        el("span", null, el("code", null, r.id.slice(-12)), ` · started ${clock(r.startedAt)}${r.endedAt ? ` · ended ${clock(r.endedAt)}` : ""}`),
-        el("span", { className: "row gap" }, resumed, el("span", { className: `tag ${r.status}` }, r.status))),
-      el("div", { className: "steps" }, ...steps));
+      el("span", { className: "run-id" }, r.id.slice(-12), resumed),
+      el("span", { className: "run-time" }, `${clock(r.startedAt)}${r.endedAt ? ` → ${clock(r.endedAt)}` : ""}`),
+      el("div", { className: "segs", role: "img", "aria-label": `${r.completed.length} of ${s.steps.length} steps done` }, ...segs),
+      el("span", { className: `run-status ${r.status}` }, r.status));
   }));
 }
 
 function renderMorning(s) {
   const st = s.stats;
   const items = [
-    ["🏷", `${st.issuesTriaged} new issue(s) sorted and labelled`],
-    ["📦", `${st.outdated} outdated package(s), ${st.vulnerable} with known vulnerabilities`],
+    `${st.issuesTriaged} new issue(s) sorted and labelled`,
+    `${st.outdated} outdated package(s), ${st.vulnerable} with known vulnerabilities`,
   ];
   const incidents = s.journal.filter((e) => e.kind === "crash_detected" || e.kind === "run_resumed").slice(0, 6).reverse();
-  for (const e of incidents) items.push([e.kind === "run_resumed" ? "↻" : "⚡", e.message]);
-  if (s.sonar) items.push(["🛡", `SonarQube quality gate: ${s.sonar.status}`]);
+  for (const e of incidents) items.push(e.message);
+  if (s.sonar) items.push(`SonarQube quality gate: ${s.sonar.status}`);
   const pending = s.proposals.filter((p) => p.status === "pending");
-  items.push(["👋", `Needs you: ${pending.length} action(s) to approve`]);
-  $("report-list").replaceChildren(...items.map(([i, t]) => el("li", { "data-icon": i }, t)));
-  $("hero-title").textContent = s.shift.status === "ended" ? "☀️ Good morning. Here is what happened while you were asleep:" : "Good morning. Here is what happened while you were asleep:";
+  items.push(`Needs you: ${pending.length} action(s) to approve`);
+  $("report-list").replaceChildren(...items.map((t) => el("li", null, t)));
+  $("hero-title").textContent = "Good morning.";
   $("report-time").textContent = `Morning report · ${new Date(s.now).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" })}`;
   const pub = $("btn-published");
   pub.hidden = !s.publishedUrl;
@@ -443,20 +469,31 @@ function renderProposals(s) {
   if (editing) return; // never clobber a reply the user is editing
   const pending = s.proposals.filter((p) => p.status === "pending");
   if (!pending.some((p) => p.id === selectedId)) selectedId = pending[0]?.id ?? null;
+  if (!changed(box, JSON.stringify([s.proposals, selectedId]))) return;
   if (!s.proposals.length) {
-    setHtml(box, `<div class="empty">Nothing needs you. The crew handled everything it safely could.</div>`);
+    box.replaceChildren(el("div", { className: "empty" }, "Nothing needs you. The crew handled everything it safely could."));
     return;
   }
-  setHtml(box, s.proposals.map((p) => {
+  box.replaceChildren(...s.proposals.map((p, n) => {
     const id = encodeURIComponent(p.id);
     const isPending = p.status === "pending";
-    const editor = p.kind === "comment" && isPending ? `<textarea data-body="${esc(id)}" aria-label="Reply text">${esc(p.payload.body)}</textarea>` : `<p class="why">${esc(p.detail)}</p>`;
+    const editor = p.kind === "comment" && isPending
+      ? el("textarea", { "data-body": id, "aria-label": "Reply text" }, String(p.payload?.body ?? ""))
+      : el("p", { className: "why" }, String(p.detail ?? ""));
     const buttons = isPending
-      ? `<div class="row gap"><button class="btn ok small" data-approve="${esc(id)}">Approve${p.kind === "comment" ? " & post" : ""}</button><button class="btn ghost small" data-reject="${esc(id)}">Reject</button></div>`
-      : `<p class="muted">${esc(p.status)}${p.result ? `: ${esc(p.result)}` : ""}</p>`;
+      ? el("div", { className: "row" },
+        el("button", { type: "button", className: "btn ok small", "data-approve": id }, `Approve${p.kind === "comment" ? " & post" : ""} ↗`),
+        el("button", { type: "button", className: "btn ghost small", "data-reject": id }, "Reject"))
+      : el("p", { className: "muted" }, `${p.status}${p.result ? `: ${p.result}` : ""}`);
     const sel = isPending && p.id === selectedId ? " selected" : "";
-    return `<div class="proposal ${isPending ? "" : "done"}${sel}" data-pid="${esc(p.id)}"><h3>${esc(p.title)}</h3><p class="muted">${esc(kindLabel(p.kind))} · from cycle ${esc(clock(p.createdAt))}</p>${editor}${buttons}</div>`;
-  }).join(""));
+    return el("div", { className: `proposal ${isPending ? "" : "done"}${sel}`, "data-pid": p.id },
+      el("span", { className: "pnum", "aria-hidden": "true" }, String(n + 1).padStart(2, "0")),
+      el("div", null,
+        el("h3", null, p.title),
+        el("p", { className: "kind" }, `${kindLabel(p.kind)} · from cycle ${clock(p.createdAt)}`),
+        editor,
+        buttons));
+  }));
 }
 let selectedId = null;
 function applySelection() {
@@ -536,18 +573,27 @@ function renderIssues() {
   const q = $("issue-filter").value.trim().toLowerCase();
   const keep = FILTERS[issueFilter] || FILTERS.all;
   const rows = state.triaged.filter((t) => keep(t) && (!q || `${t.number} ${t.title} ${t.decision.type} ${t.decision.priority} ${t.decision.area} ${t.decision.summary}`.toLowerCase().includes(q)));
+  const box = $("issues");
+  if (!changed(box, JSON.stringify([rows, state.triaged.length]))) return;
   if (!rows.length) {
-    setHtml($("issues"), `<div class="empty">${state.triaged.length ? "No issue matches that filter." : "No issues triaged yet."}</div>`);
+    box.replaceChildren(el("div", { className: "empty" }, state.triaged.length ? "No issue matches that filter." : "No issues triaged yet."));
     return;
   }
-  setHtml($("issues"), `<table><thead><tr><th>Issue</th><th>Type</th><th>Priority</th><th>Confidence</th><th>Summary</th><th>Labels</th></tr></thead><tbody>${rows.map((t) => {
-    const d = t.decision;
-    const pct = Math.round(d.confidence * 100);
-    const flag = t.needsHuman ? `<div class="flag" title="${esc(t.reasons.join("; "))}">⚑ needs you</div>` : "";
-    const dup = d.duplicateOf ? `<div class="muted">duplicate of #${esc(d.duplicateOf)}?</div>` : "";
-    const src = d.source === "rules" ? `<div class="muted">offline rules</div>` : "";
-    return `<tr class="clickable" tabindex="0" data-n="${esc(t.number)}" title="Open details"><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">#${esc(t.number)}</a><div class="muted">${esc(t.title)}</div></td><td>${esc(d.type)}<div class="muted">${esc(d.area)}</div></td><td><span class="prio ${esc(d.priority)}">${esc(d.priority)}</span>${flag}</td><td><span class="conf"><span style="width:${pct}%"></span></span>${pct}%${src}</td><td>${esc(d.summary)}${dup}${d.reviewNotes && d.reviewNotes !== "ok" ? `<div class="muted">Reviewer: ${esc(d.reviewNotes)}</div>` : ""}</td><td class="muted">${esc(t.labelsApplied.join(", "))}</td></tr>`;
-  }).join("")}</tbody></table>`);
+  box.replaceChildren(el("table", null,
+    el("thead", null, el("tr", null, ...["Issue", "Type", "Priority", "Confidence", "Summary", "Labels"].map((h) => el("th", null, h)))),
+    el("tbody", null, ...rows.map((t) => {
+      const d = t.decision;
+      const pct = Math.round(d.confidence * 100);
+      const bar = el("span", { className: "conf" }, el("span"));
+      bar.firstChild.style.width = `${pct}%`;
+      return el("tr", { className: "clickable", tabindex: "0", "data-n": t.number, title: "Open details" },
+        el("td", null, el("a", { className: "num", href: safeUrl(t.url), target: "_blank", rel: "noopener" }, `#${t.number}`), el("div", { className: "muted" }, t.title)),
+        el("td", null, d.type, el("div", { className: "muted" }, d.area)),
+        el("td", null, el("span", { className: `prio ${d.priority}` }, d.priority), t.needsHuman ? el("div", { className: "flag", title: (t.reasons || []).join("; ") }, "needs you") : null),
+        el("td", { className: "num" }, bar, `${pct}%`, d.source === "rules" ? el("div", { className: "muted" }, "offline rules") : null),
+        el("td", null, d.summary, d.duplicateOf ? el("div", { className: "muted" }, `duplicate of #${d.duplicateOf}?`) : null, d.reviewNotes && d.reviewNotes !== "ok" ? el("div", { className: "muted" }, `Reviewer: ${d.reviewNotes}`) : null),
+        el("td", { className: "muted" }, (t.labelsApplied || []).join(", ")));
+    }))));
 }
 
 // ---------------------------------------------------------------- issue drawer
@@ -638,12 +684,13 @@ function renderDeps(s) {
   const vulnCell = (f) => (f.vulnerabilities.length
     ? f.vulnerabilities.map((v) => el("div", null, el("b", { className: "prio P0" }, v.severity), ` ${v.id} `, el("span", { className: "muted" }, v.summary)))
     : [el("span", { className: "muted" }, "none known")]);
+  if (!changed($("deps"), JSON.stringify(rows))) return;
   $("deps").replaceChildren(el("table", null,
     el("thead", null, el("tr", null, ...["Package", "Current", "Latest", "Update", "Vulnerabilities"].map((h) => el("th", null, h)))),
     el("tbody", null, ...rows.map((f) => el("tr", null,
       el("td", null, `${f.name} `, el("span", { className: "muted" }, f.ecosystem)),
-      el("td", null, f.current),
-      el("td", null, f.latest ?? "?"),
+      el("td", { className: "num" }, f.current),
+      el("td", { className: "num" }, f.latest ?? "?"),
       el("td", null, f.updateType),
       el("td", null, ...vulnCell(f)))))));
 }
@@ -678,23 +725,21 @@ async function refresh() {
     renderPlug(state);
     checkP0(state);
   } catch {
-    $("pill-omega").textContent = "Dashboard: reconnecting…";
-    $("pill-omega").className = "pill warn";
+    $("pill-omega").textContent = "Dashboard reconnecting…";
+    $("pill-omega").className = "stat-item warn";
   }
 }
 
 // ---------------------------------------------------------------- the night sky
 const sky = $("sky");
 const skyCtx = sky.getContext("2d");
-const stars = Array.from({ length: 160 }, () => ({
-  x: rnd(), y: rnd(), r: 0.4 + rnd() * 1.4, a: 0.25 + rnd() * 0.75, speed: 0.4 + rnd() * 1.4, phase: rnd() * Math.PI * 2,
+// very quiet: few stars, faint, no shooting stars (alpha never exceeds 0.35)
+const stars = Array.from({ length: 70 }, () => ({
+  x: rnd(), y: rnd(), r: 0.4 + rnd() * 0.8, a: 0.15 + rnd() * 0.2, speed: 0.3 + rnd() * 0.9, phase: rnd() * Math.PI * 2,
 }));
 let skyW = 0;
 let skyH = 0;
-let shooting = null;
-let nextShot = 0;
 let skyRaf = 0;
-let lastT = 0;
 function sizeSky() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   skyW = window.innerWidth;
@@ -702,56 +747,30 @@ function sizeSky() {
   sky.width = Math.round(skyW * dpr);
   sky.height = Math.round(skyH * dpr);
   skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawSky(performance.now(), 0);
+  drawSky(performance.now());
 }
-function drawSky(t, dt) {
+function drawSky(t) {
   const still = reducedMotion.matches;
   skyCtx.clearRect(0, 0, skyW, skyH);
   for (const st of stars) {
     const alpha = still ? st.a : st.a * (0.55 + 0.45 * Math.sin((t / 1000) * st.speed + st.phase));
-    skyCtx.globalAlpha = clamp(alpha, 0, 1);
-    skyCtx.fillStyle = "#e8ecff";
+    skyCtx.globalAlpha = clamp(alpha, 0, 0.35);
+    skyCtx.fillStyle = "#ecebe6";
     skyCtx.beginPath();
     skyCtx.arc(st.x * skyW, st.y * skyH, st.r, 0, Math.PI * 2);
     skyCtx.fill();
   }
   skyCtx.globalAlpha = 1;
-  if (still) return;
-  if (!nextShot) nextShot = t + 12000 + rnd() * 13000;
-  if (!shooting && t >= nextShot) {
-    shooting = { x: rnd() * skyW * 0.7, y: rnd() * skyH * 0.35, vx: 650, vy: 300, life: 0 };
-    nextShot = t + 12000 + rnd() * 13000;
-  }
-  if (shooting) {
-    shooting.life += dt;
-    shooting.x += shooting.vx * dt;
-    shooting.y += shooting.vy * dt;
-    const fade = clamp(1 - shooting.life / 1.1, 0, 1);
-    const g = skyCtx.createLinearGradient(shooting.x, shooting.y, shooting.x - shooting.vx * 0.18, shooting.y - shooting.vy * 0.18);
-    g.addColorStop(0, `rgba(255,255,255,${fade})`);
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    skyCtx.strokeStyle = g;
-    skyCtx.lineWidth = 2;
-    skyCtx.beginPath();
-    skyCtx.moveTo(shooting.x, shooting.y);
-    skyCtx.lineTo(shooting.x - shooting.vx * 0.18, shooting.y - shooting.vy * 0.18);
-    skyCtx.stroke();
-    if (shooting.life >= 1.1) shooting = null;
-  }
 }
 function skyFrame(t) {
   skyRaf = 0;
   if (document.hidden || reducedMotion.matches) return;
-  const dt = lastT ? Math.min((t - lastT) / 1000, 0.1) : 0;
-  lastT = t;
-  drawSky(t, dt);
+  drawSky(t);
   skyRaf = requestAnimationFrame(skyFrame);
 }
 function kickSky() {
-  lastT = 0;
   if (reducedMotion.matches) {
-    shooting = null;
-    drawSky(performance.now(), 0);
+    drawSky(performance.now());
   } else if (!skyRaf && !document.hidden) {
     skyRaf = requestAnimationFrame(skyFrame);
   }
@@ -768,6 +787,24 @@ reducedMotion.addEventListener("change", kickSky);
 window.addEventListener("resize", sizeSky);
 sizeSky();
 kickSky();
+
+// ---------------------------------------------------------------- footer clocks
+const clockFmt = { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" };
+function tickClocks() {
+  const now = new Date();
+  $("clock-local").textContent = now.toLocaleTimeString([], clockFmt);
+  $("clock-utc").textContent = now.toLocaleTimeString([], { ...clockFmt, timeZone: "UTC" });
+  if (shiftEndsAt === null) {
+    $("shift-ends").textContent = "Off shift";
+    return;
+  }
+  const secs = Math.floor(Math.max(0, shiftEndsAt - (Date.now() + skew)) / 1000);
+  const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+  const ss = String(secs % 60).padStart(2, "0");
+  $("shift-ends").textContent = `Shift ends in ${Math.floor(secs / 3600)}:${mm}:${ss}`;
+}
+tickClocks();
+setInterval(tickClocks, 1000);
 
 void refresh();
 setInterval(() => { if (!busy) void refresh(); }, 2500);
