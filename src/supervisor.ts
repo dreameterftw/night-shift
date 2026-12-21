@@ -59,7 +59,7 @@ function killOrphanFromLastBoot(): void {
 
 function startOmega(): void {
   omegaUp = false;
-  const command = `omega dev --no-open --port ${OMEGA_PORT} --project .`; // fixed string: no user input reaches the shell
+  const command = `omega dev --no-open --reload off --port ${OMEGA_PORT} --project .`; // fixed string: no user input reaches the shell
   omega = spawn(command, { cwd: ROOT, shell: true, detached: process.platform !== "win32", env: process.env });
   writeJsonAtomic("omega.pid", omega.pid ?? 0);
   omega.stdout?.on("data", (d: Buffer) => process.stdout.write(`[omega] ${d}`));
