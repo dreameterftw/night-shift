@@ -33,3 +33,5 @@
 {"at":"2026-12-21T05:56:08.556Z","kind":"proposal_queued","runId":"workflow_run_d4969fca-ccb4-4f5d-b2e6-0de5c5bce097","message":"Dependency PR proposed (3 package(s))"}
 {"at":"2026-12-21T05:56:08.558Z","kind":"cycle_finished","runId":"workflow_run_d4969fca-ccb4-4f5d-b2e6-0de5c5bce097","message":"Triaged 2 issue(s), labelled 2, 0 need you","data":{"triaged":2,"labelled":2}}
 {"at":"2026-12-21T05:57:59.871Z","kind":"proposal_done","message":"Reply posted on #6","data":{"id":"comment:6"}}
+{"at":"2026-12-21T05:58:00.561Z","kind":"proposal_done","message":"#2 already had those labels","data":{"id":"escalate:2"}}
+{"at":"2026-12-21T05:58:06.290Z","kind":"proposal_done","message":"PR opened: https://github.com/dreameterftw/night-shit-sandbox/pull/11","data":{"id":"dependency_pr:lodash@4.18.1,minimist@1.2.8,moment@2.31.0"}}
