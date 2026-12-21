@@ -4,12 +4,12 @@ Repo: **dreameterftw/night-shit-sandbox** · shift 21/12/2026, 11:30:26 am → 2
 
 Good morning. Here is what happened while you were asleep:
 
-- 3 issue(s) sorted and labelled over 18 cycle(s)
+- 4 issue(s) sorted and labelled over 19 cycle(s)
 - 8 outdated package(s), 6 with known vulnerabilities
 - 13:20: 01:20 PM: the process stopped: the plug was pulled (demo)
 - 13:20: 01:20 PM: picked up again from step 2 of 6 (Triage); 1 finished step(s) were not repeated
 - SonarQube quality gate: **Passed** ([details](https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift))
-- Needs you: **14** action(s) to approve
+- Needs you: **15** action(s) to approve
 
 ## Waiting for your approval
 
@@ -27,11 +27,13 @@ Good morning. Here is what happened while you were asleep:
 - [ ] Reply on #13
 - [ ] P0 on #13: confirm the critical label
 - [ ] Reply on #14
+- [ ] Reply on #15
 
 ## Triage
 
 | Issue | Type | Priority | Confidence | Summary |
 |---|---|---|---|---|
+| [#15](https://github.com/dreameterftw/night-shit-sandbox/issues/15) | bug | P2 | 70% | The server reportedly crashes immediately on startup after upgrading to Node 22. There are no logs, version details or reproduction steps yet, so the cause is unknown. |
 | [#14](https://github.com/dreameterftw/night-shit-sandbox/issues/14) | question | P3 | 80% | User asks whether TinyShop can be deployed on Vercel/serverless and whether a deployment guide exists. A maintainer can answer this, and it may point to a gap in the deployment docs. |
 | [#13]() | bug | P0 ⚑ | 75% | JWTs issued by /login have no exp claim, so a leaked token stays valid forever. Add an expiry, and consider refresh or revocation. |
 | [#12]() | bug | P2 | 85% | Cart total is computed with floating-point arithmetic (0.1+0.1+0.1 = 0.30000000000000004) and then rounded up to $0.31 on the receipt. Compute money in integer cents, or round to the nearest cent correctly. |
@@ -93,5 +95,8 @@ Good morning. Here is what happened while you were asleep:
 - `15:15` Triaged 0 issue(s), labelled 0, 0 need you
 - `15:30` Cycle started on dreameterftw/night-shit-sandbox
 - `15:30` Triaged 0 issue(s), labelled 0, 0 need you
+- `15:45` Cycle started on dreameterftw/night-shit-sandbox
+- `15:45` #15 → bug P2
+- `15:45` Triaged 1 issue(s), labelled 1, 0 need you
 
 _Written by Night Shift, built with Tirion and run on Omega._
