@@ -12,7 +12,7 @@ Good morning. Here is what happened while you were asleep:
 - 11:11: 11:11 AM: the process stopped: the plug was pulled (demo)
 - 11:12: 11:12 AM: picked up again from step 6 of 6 (Apply & log); 5 finished step(s) were not repeated
 - SonarQube quality gate: **Passed** ([details](https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift))
-- Needs you: **11** action(s) to approve
+- Needs you: **10** action(s) to approve
 
 ## Waiting for your approval
 
@@ -26,7 +26,6 @@ Good morning. Here is what happened while you were asleep:
 - [ ] Close #7 as a duplicate of #1
 - [ ] Reply on #10
 - [ ] Reply on #9
-- [ ] Open a PR updating 3 package(s) in package.json
 
 ## Triage
 
@@ -81,5 +80,6 @@ Good morning. Here is what happened while you were asleep:
 - `11:26` Triaged 2 issue(s), labelled 2, 0 need you
 - `11:27` Reply posted on #6
 - `11:28` #2 already had those labels
+- `11:28` PR opened: https://github.com/dreameterftw/night-shit-sandbox/pull/11
 
 _Written by Night Shift, built with Tirion and run on Omega._
