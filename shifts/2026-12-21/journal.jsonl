@@ -67,3 +67,6 @@
 {"at":"2026-12-21T12:15:08.751Z","kind":"cycle_finished","runId":"workflow_run_0e37cd23-162a-4e9d-8618-3cce90b91413","message":"Triaged 0 issue(s), labelled 0, 0 need you","data":{"triaged":0,"labelled":0}}
 {"at":"2026-12-21T12:30:00.485Z","kind":"cycle_started","message":"Cycle started on dreameterftw/night-shit-sandbox","runId":"workflow_run_a898a85a-eccf-4f20-ac7f-88b9c7289fd4"}
 {"at":"2026-12-21T12:30:10.281Z","kind":"cycle_finished","runId":"workflow_run_a898a85a-eccf-4f20-ac7f-88b9c7289fd4","message":"Triaged 0 issue(s), labelled 0, 0 need you","data":{"triaged":0,"labelled":0}}
+{"at":"2026-12-21T12:45:01.131Z","kind":"cycle_started","message":"Cycle started on dreameterftw/night-shit-sandbox","runId":"workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07"}
+{"at":"2026-12-21T12:45:20.225Z","kind":"issue_triaged","runId":"workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07","message":"#17 → bug P2 (needs you)","data":{"number":17,"source":"crew","confidence":0.9}}
+{"at":"2026-12-21T12:45:20.228Z","kind":"cycle_finished","runId":"workflow_run_23ef7ff2-2ca1-4151-b2d5-581fd3733d07","message":"Triaged 1 issue(s), labelled 1, 1 need you","data":{"triaged":1,"labelled":1}}
