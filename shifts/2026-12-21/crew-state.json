@@ -335,6 +335,70 @@
       "reasons": [],
       "runId": "workflow_run_d4969fca-ccb4-4f5d-b2e6-0de5c5bce097",
       "at": "2026-12-21T05:56:06.677Z"
+    },
+    "12": {
+      "decision": {
+        "number": 12,
+        "type": "bug",
+        "priority": "P2",
+        "labels": [
+          "bug",
+          "P2-medium"
+        ],
+        "area": "cart",
+        "summary": "Cart total is computed with floating-point arithmetic (0.1+0.1+0.1 = 0.30000000000000004) and then rounded up to $0.31 on the receipt. Compute money in integer cents, or round to the nearest cent correctly.",
+        "duplicateOf": null,
+        "missingInfo": [],
+        "suggestedReply": "Thanks for the clear report, including the exact numbers and the version. This looks like a floating-point rounding problem in the cart total. We've labelled it as a bug and a maintainer will look into it. If you notice other price combinations that come out wrong, please add them here.",
+        "confidence": 0.85,
+        "source": "crew",
+        "reviewNotes": "ok. P2 is justified: a wrong total by one cent is a real bug but has a small impact. The labels are all from the repo list. It is not a duplicate, and nothing is missing."
+      },
+      "title": "#12",
+      "url": "",
+      "updatedAt": "",
+      "labelsApplied": [
+        "bug",
+        "P2-medium",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": false,
+      "reasons": [],
+      "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "at": "2026-12-21T07:51:12.778Z"
+    },
+    "13": {
+      "decision": {
+        "number": 13,
+        "type": "bug",
+        "priority": "P0",
+        "labels": [
+          "bug",
+          "P0-critical"
+        ],
+        "area": "auth",
+        "summary": "JWTs issued by /login have no exp claim, so a leaked token stays valid forever. Add an expiry, and consider refresh or revocation.",
+        "duplicateOf": null,
+        "missingInfo": [],
+        "suggestedReply": "Thank you for reporting this. Tokens that never expire are a real security concern, so we've marked it as high priority for a maintainer to review. Please don't share any live tokens in this issue.",
+        "confidence": 0.75,
+        "source": "crew",
+        "reviewNotes": "Kept P0 because this is a real security issue. Removed the reply's request for the version, because missingInfo is empty and the report is already actionable. This is not a duplicate: #2 is a different login flaw. The labels are valid."
+      },
+      "title": "#13",
+      "url": "",
+      "updatedAt": "",
+      "labelsApplied": [
+        "bug",
+        "P0-critical",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": true,
+      "reasons": [
+        "This is marked P0 (critical), so a person should look right away."
+      ],
+      "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "at": "2026-12-21T07:51:14.354Z"
     }
   },
   "proposals": {
@@ -546,6 +610,53 @@
       "runId": "workflow_run_d4969fca-ccb4-4f5d-b2e6-0de5c5bce097",
       "status": "done",
       "result": "PR opened: https://github.com/dreameterftw/night-shit-sandbox/pull/11"
+    },
+    "comment:12": {
+      "id": "comment:12",
+      "kind": "comment",
+      "title": "Reply on #12",
+      "detail": "Thanks for the clear report, including the exact numbers and the version. This looks like a floating-point rounding problem in the cart total. We've labelled it as a bug and a maintainer will look into it. If you notice other price combinations that come out wrong, please add them here.",
+      "issueNumber": 12,
+      "payload": {
+        "body": "Thanks for the clear report, including the exact numbers and the version. This looks like a floating-point rounding problem in the cart total. We've labelled it as a bug and a maintainer will look into it. If you notice other price combinations that come out wrong, please add them here.",
+        "labels": []
+      },
+      "createdAt": "2026-12-21T07:51:12.778Z",
+      "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "status": "pending"
+    },
+    "comment:13": {
+      "id": "comment:13",
+      "kind": "comment",
+      "title": "Reply on #13",
+      "detail": "Thank you for reporting this. Tokens that never expire are a real security concern, so we've marked it as high priority for a maintainer to review. Please don't share any live tokens in this issue.",
+      "issueNumber": 13,
+      "payload": {
+        "body": "Thank you for reporting this. Tokens that never expire are a real security concern, so we've marked it as high priority for a maintainer to review. Please don't share any live tokens in this issue.",
+        "labels": [
+          "bug",
+          "P0-critical"
+        ]
+      },
+      "createdAt": "2026-12-21T07:51:14.352Z",
+      "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "status": "pending"
+    },
+    "escalate:13": {
+      "id": "escalate:13",
+      "kind": "escalate",
+      "title": "P0 on #13: confirm the critical label",
+      "detail": "JWTs issued by /login have no exp claim, so a leaked token stays valid forever. Add an expiry, and consider refresh or revocation.\n\nWhy: This is marked P0 (critical), so a person should look right away.",
+      "issueNumber": 13,
+      "payload": {
+        "labels": [
+          "bug",
+          "P0-critical"
+        ]
+      },
+      "createdAt": "2026-12-21T07:51:14.352Z",
+      "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "status": "pending"
     }
   },
   "deps": {
@@ -822,6 +933,7 @@
     "workflow_run_9bfb8287-238f-48f7-8a49-c1e2514eb0b7",
     "workflow_run_1fa6ae18-3533-4ffe-8319-1e25dcb30d45",
     "workflow_run_26b14517-823a-4533-bb5b-73105e65b4d5",
-    "workflow_run_afaea76e-1d2c-4f29-928e-0a5dc7f3c362"
+    "workflow_run_afaea76e-1d2c-4f29-928e-0a5dc7f3c362",
+    "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0"
   ]
 }
