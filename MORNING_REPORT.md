@@ -56,7 +56,6 @@ Good morning. Here is what happened while you were asleep:
 
 ## Timeline
 
-- `13:21` #13 → bug P0 (needs you)
 - `13:21` Triaged 2 issue(s), labelled 2, 1 need you
 - `13:30` Cycle started on dreameterftw/night-shit-sandbox
 - `13:30` Triaged 0 issue(s), labelled 0, 0 need you
@@ -116,5 +115,6 @@ Good morning. Here is what happened while you were asleep:
 - `19:15` Triaged 0 issue(s), labelled 0, 0 need you
 - `19:30` Cycle started on dreameterftw/night-shit-sandbox
 - `19:30` Triaged 0 issue(s), labelled 0, 0 need you
+- `19:30` Shift ended (scheduled end)
 
 _Written by Night Shift, built with Tirion and run on Omega._
