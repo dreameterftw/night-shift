@@ -54,3 +54,6 @@
 {"at":"2026-12-21T11:00:10.374Z","kind":"cycle_finished","runId":"workflow_run_ca597a75-a3fb-452b-b687-f6e6c140a3a9","message":"Triaged 0 issue(s), labelled 0, 0 need you","data":{"triaged":0,"labelled":0}}
 {"at":"2026-12-21T11:15:01.055Z","kind":"cycle_started","message":"Cycle started on dreameterftw/night-shit-sandbox","runId":"workflow_run_ce51e888-7fb3-4275-a300-22d9a8172982"}
 {"at":"2026-12-21T11:15:12.676Z","kind":"cycle_finished","runId":"workflow_run_ce51e888-7fb3-4275-a300-22d9a8172982","message":"Triaged 0 issue(s), labelled 0, 0 need you","data":{"triaged":0,"labelled":0}}
+{"at":"2026-12-21T11:30:00.807Z","kind":"cycle_started","message":"Cycle started on dreameterftw/night-shit-sandbox","runId":"workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7"}
+{"at":"2026-12-21T11:30:19.619Z","kind":"issue_triaged","runId":"workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7","message":"#16 → feature P2","data":{"number":16,"source":"crew","confidence":0.85}}
+{"at":"2026-12-21T11:30:19.623Z","kind":"cycle_finished","runId":"workflow_run_ba1b88cc-c1a7-4dc7-b1b2-3260b63439d7","message":"Triaged 1 issue(s), labelled 1, 0 need you","data":{"triaged":1,"labelled":1}}
