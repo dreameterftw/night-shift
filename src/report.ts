@@ -1,4 +1,6 @@
 // Builds the morning report from the journal and the crew state, and publishes it to GitHub.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { GitHub } from "./github.ts";
 import { summarizeFindings } from "./deps.ts";
 import { journal, loadCrewState, loadShift, readJournal } from "./store.ts";
@@ -85,6 +87,27 @@ export function morningReportMarkdown(sonar?: { status: string; url: string } | 
   return lines.join("\n");
 }
 
+const PAGE_FILE = join(process.cwd(), "pages", "index.html");
+
+/** What the public GitHub Pages report reads. Only data that is already public on the sandbox repo. */
+export function publicSnapshot(sonar?: { status: string; url: string } | null): Record<string, unknown> {
+  const shift = loadShift();
+  const crew = loadCrewState();
+  return {
+    generatedAt: new Date().toISOString(),
+    repo: shift.repo ?? process.env.NIGHTSHIFT_REPO ?? null,
+    shift: { status: shift.status, startedAt: shift.startedAt, endsAt: shift.endsAt, intervalMin: shift.intervalMin },
+    stats: computeStats(),
+    sonar: sonar ?? null,
+    triaged: Object.entries(crew.triaged)
+      .map(([n, t]) => ({ number: Number(n), title: t.title, url: t.url, needsHuman: t.needsHuman, at: t.at, decision: t.decision }))
+      .sort((a, b) => b.at.localeCompare(a.at)),
+    proposals: Object.values(crew.proposals).map((p) => ({ title: p.title, kind: p.kind, status: p.status, createdAt: p.createdAt })),
+    deps: { checkedAt: crew.deps.checkedAt, manifest: crew.deps.manifest, findings: crew.deps.findings },
+    journal: shiftEvents().slice(-150).reverse().map((e) => ({ at: e.at, kind: e.kind, message: e.message })),
+  };
+}
+
 /** Commits the report, the journal and the crew state to the data branch of the project repo. */
 export async function publishToGitHub(sonar?: { status: string; url: string } | null): Promise<string | null> {
   const token = process.env.GITHUB_TOKEN?.trim();
@@ -95,6 +118,9 @@ export async function publishToGitHub(sonar?: { status: string; url: string } | 
   const shift = loadShift();
   const day = (shift.startedAt ?? new Date().toISOString()).slice(0, 10);
   const files: [string, string][] = [
+    ["latest.json", JSON.stringify(publicSnapshot(sonar))],
+    ["index.html", readFileSync(PAGE_FILE, "utf8")],
+    [".nojekyll", ""],
     ["MORNING_REPORT.md", morningReportMarkdown(sonar)],
     [`shifts/${day}/journal.jsonl`, shiftEvents().map((e) => JSON.stringify(e)).join("\n") + "\n"],
     [`shifts/${day}/crew-state.json`, JSON.stringify(loadCrewState(), null, 2)],

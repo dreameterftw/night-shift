@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Night Shift: morning report</title>
+<meta name="description" content="Live, read-only morning report of the Night Shift crew: an overnight AI crew built with Tirion and run on Omega." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23e9b949'/><circle cx='66' cy='40' r='36' fill='%230d0d0c'/></svg>" />
+<style>
+  :root {
+    --ink: #0d0d0c; --paper: #ecebe6; --mute: #8a8984; --rule: #2a2a27; --accent: #e9b949; --ok: #9fd3a0; --bad: #ef7d6b;
+    --sans: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body { margin: 0; color: var(--paper); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
+  a:hover { border-color: var(--paper); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 32px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  header.top { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 22px; letter-spacing: -.02em; }
+  .moon { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset -4px 1px 0 0 var(--accent); transform: rotate(-20deg); }
+  .status { display: flex; gap: 0; flex-wrap: wrap; }
+  .status span { padding: 0 14px; border-left: 1px solid var(--rule); }
+  .status span:first-child { border-left: 0; padding-left: 0; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mute); margin-right: 8px; vertical-align: 1px; }
+  .dot.live { background: var(--accent); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  section { border-bottom: 1px solid var(--rule); padding: 48px 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 32px; }
+  section > .label { grid-column: span 3; }
+  section > .body { grid-column: span 9; min-width: 0; }
+  h1 { font-size: clamp(40px, 7vw, 88px); line-height: .98; letter-spacing: -.035em; font-weight: 500; margin: 0 0 28px; }
+  h1 em { font-style: normal; color: var(--mute); }
+  .lede { font-size: 22px; letter-spacing: -.01em; max-width: 46ch; margin: 0; color: var(--paper); }
+  .line { position: relative; height: 2px; background: var(--rule); margin: 44px 0 10px; }
+  .line i { position: absolute; inset: 0 auto 0 0; background: var(--accent); width: 0; transition: width .6s; }
+  .line b { position: absolute; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); box-shadow: inset -4px 1px 0 0 var(--accent); transform: translateX(-7px) rotate(-20deg); }
+  .ends { display: flex; justify-content: space-between; }
+  .numbers { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); }
+  .numbers div { padding: 22px 20px 22px 0; border-bottom: 1px solid var(--rule); }
+  .numbers div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+  .numbers div:nth-child(4n + 1) { border-left: 0; padding-left: 0; }
+  .numbers b { display: block; font: 500 44px/1 var(--mono); letter-spacing: -.03em; margin-bottom: 8px; }
+  .numbers .attn b { color: var(--accent); }
+  .numbers .bad b { color: var(--bad); }
+  ol.items { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+  ol.items li { counter-increment: n; display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 16px 0; border-top: 1px solid var(--rule); font-size: 22px; letter-spacing: -.01em; }
+  ol.items li::before { content: counter(n, decimal-leading-zero); font: 13px/2.3 var(--mono); color: var(--mute); }
+  ol.items li.accent { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; font-weight: 400; padding: 0 12px 10px 0; border-bottom: 1px solid var(--rule); }
+  td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td .sub { color: var(--mute); font-size: 13px; margin-top: 2px; }
+  .prio::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--mute); }
+  .prio.P0::before { background: var(--bad); } .prio.P1::before { background: var(--accent); } .prio.P2::before { background: var(--paper); }
+  .flag { color: var(--accent); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .journal { list-style: none; margin: 0; padding: 0; }
+  .journal li { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+  .journal li.crash { color: var(--bad); } .journal li.resumed { color: var(--accent); }
+  .muted { color: var(--mute); }
+  footer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding: 28px 0 48px; font-size: 13px; }
+  footer .clock { font: 15px var(--mono); }
+  .empty { color: var(--mute); padding: 18px 0; border-top: 1px solid var(--rule); }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 800px) {
+    .wrap { padding: 0 16px; }
+    section { grid-template-columns: 1fr; gap: 16px; padding: 36px 0; }
+    section > .label, section > .body { grid-column: auto; }
+    .numbers { grid-template-columns: repeat(2, 1fr); }
+    .numbers div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .numbers div:nth-child(even) { border-left: 1px solid var(--rule); padding-left: 16px; }
+    .numbers b { font-size: 30px; }
+    ol.items li { font-size: 18px; grid-template-columns: 40px 1fr; }
+    footer { grid-template-columns: 1fr; gap: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="moon" aria-hidden="true"></span>Night Shift</div>
+    <div class="status label" id="status" aria-live="polite"></div>
+  </header>
+
+  <section aria-labelledby="h-hero">
+    <div class="label">01 — Morning report</div>
+    <div class="body">
+      <h1 id="h-hero">Good morning.</h1>
+      <p class="lede" id="lede">Loading the crew's report…</p>
+      <div class="line" aria-hidden="true"><i id="bar"></i><b id="moon"></b></div>
+      <div class="ends label mono"><span id="start">-</span><span id="end">-</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-night">
+    <div class="label" id="h-night">02 — The night in numbers</div>
+    <div class="body"><div class="numbers" id="numbers"></div></div>
+  </section>
+
+  <section aria-labelledby="h-happened">
+    <div class="label" id="h-happened">03 — What happened</div>
+    <div class="body"><ol class="items" id="items"></ol></div>
+  </section>
+
+  <section aria-labelledby="h-issues">
+    <div class="label" id="h-issues">04 — Issues the crew sorted</div>
+    <div class="body scroll" id="issues"></div>
+  </section>
+
+  <section aria-labelledby="h-deps">
+    <div class="label" id="h-deps">05 — Dependency health</div>
+    <div class="body scroll" id="deps"></div>
+  </section>
+
+  <section aria-labelledby="h-journal">
+    <div class="label" id="h-journal">06 — Journal</div>
+    <div class="body"><ul class="journal" id="journal"></ul></div>
+  </section>
+
+  <footer>
+    <div class="muted">Night Shift — built with Tirion, runs on Omega, checked by SonarQube.<br />Read-only. Updated by the crew after every cycle.<br /><a href="https://github.com/dreameterftw/night-shift">Source on GitHub ↗</a></div>
+    <div><div class="label">Local</div><div class="clock" id="clock-local">--:--:--</div><div class="label" style="margin-top:8px">UTC</div><div class="clock" id="clock-utc">--:--:--</div></div>
+    <div><div class="label" id="ends-label">Shift</div><div class="clock" id="countdown">-</div><div class="label" style="margin-top:8px">Last update</div><div class="clock" id="updated">-</div></div>
+  </footer>
+</div>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  let data = null;
+
+  /** Builds an element with text children only: data from the crew never becomes markup. */
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "href") node.href = /^https?:\/\//.test(v) ? v : "#";
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) if (c !== null && c !== undefined) node.append(c instanceof Node ? c : String(c));
+    return node;
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-");
+  function dur(ms) {
+    const m = Math.max(0, Math.round(ms / 60000));
+    return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  }
+
+  function renderHero(d) {
+    const s = d.shift;
+    const running = s.status === "running";
+    const now = Date.now();
+    $("h-hero").textContent = running ? "The crew is on shift." : "Good morning.";
+    $("lede").textContent = running
+      ? `${dur(Date.parse(s.endsAt) - now)} until morning. The crew is looking after ${d.repo} and checks in every ${s.intervalMin} minutes.`
+      : `Here is what happened on ${d.repo} while you were asleep.`;
+    const start = Date.parse(s.startedAt);
+    const end = Date.parse(s.endsAt);
+    const pct = start && end ? Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100)) : 0;
+    $("bar").style.width = `${pct}%`;
+    $("moon").style.left = `${pct}%`;
+    $("start").textContent = `Clocked out ${hhmm(s.startedAt)}`;
+    $("end").textContent = `Morning ${hhmm(s.endsAt)}`;
+    const status = $("status");
+    status.replaceChildren(
+      el("span", {}, el("i", { class: running ? "dot live" : "dot", "aria-hidden": "true" }), running ? "On shift" : "Off shift"),
+      el("span", {}, `Sonar ${d.sonar ? d.sonar.status : "-"}`),
+      el("span", {}, `${d.stats.cycles} cycles`),
+    );
+  }
+
+  function renderNumbers(st) {
+    const tiles = [
+      [st.cycles, "Cycles finished"], [st.issuesTriaged, "Issues sorted"], [st.labelled, "Issues labelled"],
+      [st.pendingProposals, "Need a human", st.pendingProposals ? "attn" : ""], [st.outdated, "Outdated packages"],
+      [st.vulnerable, "Vulnerable packages", st.vulnerable ? "bad" : ""], [st.crashes, "Crashes survived"], [st.resumes, "Runs resumed"],
+    ];
+    $("numbers").replaceChildren(...tiles.map(([n, l, c]) => el("div", { class: c || "" }, el("b", {}, n), el("span", { class: "label" }, l))));
+  }
+
+  function renderItems(d) {
+    const st = d.stats;
+    const items = [
+      el("li", {}, `${st.issuesTriaged} new issue(s) sorted and labelled.`),
+      el("li", {}, `${st.outdated} outdated package(s), ${st.vulnerable} with known vulnerabilities.`),
+    ];
+    for (const e of d.journal.filter((x) => x.kind === "crash_detected" || x.kind === "run_resumed").slice(0, 4).reverse()) {
+      items.push(el("li", { class: e.kind === "run_resumed" ? "accent" : "" }, e.message));
+    }
+    if (d.sonar) items.push(el("li", {}, el("span", {}, "SonarQube quality gate: ", el("a", { href: d.sonar.url }, d.sonar.status), ".")));
+    const pending = d.proposals.filter((p) => p.status === "pending");
+    items.push(el("li", { class: pending.length ? "accent" : "" }, `Needs a human: ${pending.length} action(s) to approve.`));
+    $("items").replaceChildren(...items);
+  }
+
+  function renderIssues(list) {
+    if (!list.length) return $("issues").replaceChildren(el("div", { class: "empty" }, "No issues sorted yet."));
+    const head = el("tr", {}, ...["Issue", "Type", "Priority", "Confidence", "Summary"].map((h) => el("th", { class: "label" }, h)));
+    const rows = list.slice(0, 60).map((t) => {
+      const d = t.decision;
+      return el("tr", {},
+        el("td", { class: "mono" }, el("a", { href: t.url }, `#${t.number}`)),
+        el("td", {}, d.type, el("div", { class: "sub" }, d.area)),
+        el("td", {}, el("span", { class: `prio ${d.priority}` }, d.priority), t.needsHuman ? el("div", { class: "flag" }, "Needs a human") : null),
+        el("td", { class: "mono" }, `${Math.round(d.confidence * 100)}%`),
+        el("td", {}, t.title, el("div", { class: "sub" }, d.summary), d.duplicateOf ? el("div", { class: "flag" }, `Duplicate of #${d.duplicateOf}?`) : null),
+      );
+    });
+    $("issues").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows)));
+  }
+
+  function renderDeps(deps) {
+    if (!deps.findings.length) return $("deps").replaceChildren(el("div", { class: "empty" }, "Not checked yet."));
+    const head = el("tr", {}, ...["Package", "Current", "Latest", "Update", "Known vulnerabilities"].map((h) => el("th", { class: "label" }, h)));
+    const sorted = [...deps.findings].sort((a, b) => b.vulnerabilities.length - a.vulnerabilities.length);
+    const rows = sorted.map((f) => el("tr", {},
+      el("td", {}, f.name, el("div", { class: "sub" }, f.ecosystem)),
+      el("td", { class: "mono" }, f.current), el("td", { class: "mono" }, f.latest ?? "?"), el("td", {}, f.updateType),
+      el("td", { class: f.vulnerabilities.length ? "" : "muted" }, f.vulnerabilities.length ? `${f.vulnerabilities.length} (${f.vulnerabilities.slice(0, 3).map((v) => v.id).join(", ")}${f.vulnerabilities.length > 3 ? ", …" : ""})` : "None known"),
+    ));
+    $("deps").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows)));
+  }
+
+  function renderJournal(j) {
+    if (!j.length) return $("journal").replaceChildren(el("li", {}, el("span", {}), el("span", { class: "muted" }, "Nothing yet.")));
+    const cls = { crash_detected: "crash", omega_restarted: "crash", run_resumed: "resumed" };
+    $("journal").replaceChildren(...j.slice(0, 80).map((e) => el("li", { class: cls[e.kind] || "" }, el("span", { class: "mono muted" }, hhmm(e.at)), el("span", {}, e.message))));
+  }
+
+  function tickClocks() {
+    const now = new Date();
+    $("clock-local").textContent = now.toLocaleTimeString([], { hour12: false });
+    $("clock-utc").textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+    if (!data) return;
+    const s = data.shift;
+    if (s.status === "running" && s.endsAt) {
+      const left = Math.max(0, Date.parse(s.endsAt) - now.getTime()) / 1000;
+      $("ends-label").textContent = "Shift ends in";
+      $("countdown").textContent = `${Math.floor(left / 3600)}:${pad(Math.floor((left % 3600) / 60))}:${pad(Math.floor(left % 60))}`;
+    } else {
+      $("ends-label").textContent = "Shift";
+      $("countdown").textContent = "Off shift";
+    }
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(`latest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      data = await res.json();
+      renderHero(data);
+      renderNumbers(data.stats);
+      renderItems(data);
+      renderIssues(data.triaged);
+      renderDeps(data.deps);
+      renderJournal(data.journal);
+      $("updated").textContent = new Date(data.generatedAt).toLocaleTimeString([], { hour12: false });
+    } catch {
+      $("lede").textContent = "The crew has not published a report yet. Check back after the first cycle.";
+    }
+  }
+
+  load().catch(() => undefined);
+  setInterval(() => { load().catch(() => undefined); }, 60000);
+  tickClocks();
+  setInterval(tickClocks, 1000);
+</script>
+</body>
+</html>
