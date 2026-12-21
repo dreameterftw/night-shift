@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Night Shift</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="power-overlay" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="sky-arc" aria-hidden="true">
+      <div class="orb" id="orb">
+        <svg class="moon-svg" viewBox="0 0 40 40" width="38" height="38" focusable="false">
+          <circle cx="20" cy="20" r="18" fill="#f3efe0" />
+          <circle cx="13" cy="14" r="3.4" fill="#d9d3bd" />
+          <circle cx="26" cy="24" r="4.4" fill="#d9d3bd" />
+          <circle cx="15" cy="27" r="2.2" fill="#d9d3bd" />
+        </svg>
+        <svg class="sun-svg" viewBox="0 0 40 40" width="44" height="44" focusable="false">
+          <circle cx="20" cy="20" r="11" fill="#ffd36b" />
+          <g stroke="#ffd36b" stroke-width="2" stroke-linecap="round">
+            <path d="M20 2v5M20 33v5M2 20h5M33 20h5M7.3 7.3l3.5 3.5M29.2 29.2l3.5 3.5M7.3 32.7l3.5-3.5M29.2 10.8l3.5-3.5" />
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="brand">
+      <span class="moon" aria-hidden="true">🌙</span>
+      <div>
+        <h1>Night Shift</h1>
+        <p class="sub">Your repo's overnight crew · <span id="repo">-</span></p>
+      </div>
+    </div>
+    <div class="head-right">
+      <label class="toggle" for="wake-toggle"><input type="checkbox" id="wake-toggle" /> 🔔 Wake me for P0</label>
+      <div class="status-pills" aria-live="polite">
+        <span class="pill" id="pill-shift">Shift: -</span>
+        <span class="pill" id="pill-omega">Omega: -</span>
+        <span class="pill" id="pill-sonar">SonarQube: -</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="tonight" aria-selected="true">Tonight</button>
+    <button role="tab" class="tab" data-tab="morning" aria-selected="false">Morning report <span class="badge sun" id="badge-sun" hidden>☀️ ready</span> <span class="badge" id="badge-needs" hidden>0</span></button>
+    <button role="tab" class="tab" data-tab="issues" aria-selected="false">Issues</button>
+    <button role="tab" class="tab" data-tab="deps" aria-selected="false">Dependencies</button>
+    <button role="tab" class="tab" data-tab="log" aria-selected="false">Journal</button>
+  </nav>
+
+  <div class="ticker" id="ticker" aria-live="polite" aria-label="Latest crew activity">
+    <span class="ticker-inner" id="ticker-inner"><span id="ticker-icon" aria-hidden="true">•</span> <span id="ticker-text">Waiting for the crew…</span></span>
+  </div>
+
+  <div class="alert-banner" id="p0-banner" role="alert" hidden></div>
+  <div class="power-banner" id="power-banner" role="status" hidden></div>
+
+  <main>
+    <!-- TONIGHT -->
+    <section class="panel active" id="tab-tonight" role="tabpanel">
+      <div class="grid-2">
+        <div class="card shift-card">
+          <div class="card-head">
+            <h2>The shift</h2>
+            <span class="muted" id="shift-window"></span>
+          </div>
+          <div id="shift-idle" class="shift-idle">
+            <p class="idle-hero">The office is empty. Clock out and let the crew take the night shift.</p>
+            <p class="muted">Pick how long the crew works and how often it checks in, then clock out.</p>
+            <div class="form-row">
+              <label>Hours <input id="in-hours" type="number" min="0.1" max="24" step="any" value="8" /></label>
+              <label>Every (min) <input id="in-interval" type="number" min="1" max="120" value="15" /></label>
+              <button class="btn primary" id="btn-start">Clock out 🌙</button>
+            </div>
+            <div class="chips presets" id="presets" role="group" aria-label="Clock-out presets">
+              <button type="button" class="chip" data-until7="1">Until 7 AM</button>
+              <button type="button" class="chip" data-hours="2">2 h demo</button>
+              <button type="button" class="chip" data-hours="8">8 h</button>
+              <button type="button" class="chip" data-interval="1">Demo: 1 min cycles</button>
+            </div>
+          </div>
+          <div id="shift-running" hidden>
+            <div class="progress-wrap" aria-label="Shift progress">
+              <div class="progress"><div class="bar" id="shift-bar"></div></div>
+              <div class="progress-meta"><span id="shift-elapsed"></span><span id="shift-left"></span></div>
+            </div>
+            <div class="row gap">
+              <button class="btn" id="btn-cycle">Run a cycle now</button>
+              <button class="btn danger" id="btn-plug" title="Kill the Omega process mid-run; the supervisor restarts it and the run continues from its last checkpoint">⚡ Pull the plug</button>
+              <button class="btn ghost" id="btn-stop">End shift</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Tonight so far</h2><span class="chip static" id="cost-chip" hidden></span><span class="muted" id="model"></span></div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Meet the crew</h2><span class="muted">Click a member to see the runs</span></div>
+        <div class="crew" id="crew"></div>
+      </div>
+
+      <div class="card" id="crew-at-work">
+        <div class="card-head">
+          <h2>The crew at work</h2>
+          <a class="muted link" id="studio-link" target="_blank" rel="noopener">Open in Omega Studio ↗</a>
+        </div>
+        <div id="recovery-banner" class="recovery" hidden></div>
+        <div id="runs"></div>
+      </div>
+    </section>
+
+    <!-- MORNING -->
+    <section class="panel" id="tab-morning" role="tabpanel" hidden>
+      <div class="card hero">
+        <div class="sunrise" id="sunrise" aria-hidden="true" hidden>
+          <svg viewBox="0 0 400 90" preserveAspectRatio="xMidYMax slice" focusable="false">
+            <defs>
+              <linearGradient id="sunrise-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#4b2a7a" />
+                <stop offset="0.6" stop-color="#d9708a" />
+                <stop offset="1" stop-color="#ffc27a" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="90" fill="url(#sunrise-sky)" />
+            <g stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" opacity="0.7">
+              <path d="M200 20v-12M160 30l-8-8M240 30l8-8M125 50l-12-3M275 50l12-3" />
+            </g>
+            <circle cx="200" cy="72" r="34" fill="#ffd36b" />
+            <path d="M0 74 Q60 62 120 74 T250 72 T400 74 V90 H0Z" fill="#1c1840" />
+          </svg>
+        </div>
+        <p class="eyebrow" id="report-time">Morning report</p>
+        <h2 class="hero-title" id="hero-title">Good morning. Here is what happened while you were asleep:</h2>
+        <ul class="report-list" id="report-list"></ul>
+        <div class="row gap">
+          <a class="btn" id="btn-published" target="_blank" rel="noopener" hidden>View on GitHub ↗</a>
+          <button class="btn ghost" id="btn-publish">Publish to GitHub now</button>
+          <button class="btn ghost" id="btn-copy">Copy as Markdown</button>
+          <a class="btn ghost" href="/api/report" target="_blank">Raw markdown</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Needs you</h2>
+          <span class="muted"><span class="kbd-hint" title="Keyboard: j and k move, a approves, r rejects">⌨ j k a r</span> <span id="needs-count"></span></span>
+        </div>
+        <div class="row gap bulk-row"><button class="btn small" id="btn-approve-all">Approve all labels &amp; escalations</button></div>
+        <div id="proposals"></div>
+      </div>
+    </section>
+
+    <!-- ISSUES -->
+    <section class="panel" id="tab-issues" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Triaged issues</h2>
+          <input class="search" id="issue-filter" placeholder="Filter by text, type or priority…" aria-label="Filter issues" />
+        </div>
+        <div class="chips" id="issue-chips" role="group" aria-label="Issue filters">
+          <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-filter="needs" aria-pressed="false">Needs you</button>
+          <button type="button" class="chip" data-filter="p01" aria-pressed="false">P0/P1</button>
+          <button type="button" class="chip" data-filter="bug" aria-pressed="false">Bugs</button>
+          <button type="button" class="chip" data-filter="dup" aria-pressed="false">Duplicates</button>
+        </div>
+        <div class="table-wrap" id="issues"></div>
+      </div>
+    </section>
+
+    <!-- DEPS -->
+    <section class="panel" id="tab-deps" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Dependency health</h2><span class="muted" id="deps-meta"></span></div>
+        <div class="table-wrap" id="deps"></div>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="panel" id="tab-log" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Journal</h2><span class="muted">Everything the crew did, newest first</span></div>
+        <ol class="journal" id="journal"></ol>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1" hidden>
+    <div class="drawer-head">
+      <h2 id="drawer-title">Issue</h2>
+      <button type="button" class="btn ghost small" id="drawer-close" aria-label="Close issue details">✕ Close</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <footer class="foot">Built with <b>Tirion</b> · runs on <b>Omega</b> · checked by <b>SonarQube</b></footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

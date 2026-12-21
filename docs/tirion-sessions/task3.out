@@ -1,0 +1,12 @@
+I wrote `src/rules.ts` and `test/rules.test.ts`, and all 25 tests in the new file pass. I ran only `node --test test/rules.test.ts`, not the whole `test/` directory. I didn't edit any other files.
+
+- **`src/rules.ts`:** `ruleTriage`, `findDuplicate`, `extractJson`, `normalizeDecision`, `qualityGate`, `CREW_LABELS`, `priorityLabel` and `typeLabel`, following the Task 3 spec. `ruleTriage` always returns confidence 0.45 and `source: "rules"`, and the gate never auto-labels rules decisions.
+- **`test/rules.test.ts`:** 25 cases, including `extractJson` on fenced blocks, brackets inside strings and unparseable candidates, and `normalizeDecision` label-spelling and type/priority coercion.
+
+Assumptions where the spec was open:
+- I named the label `duplicate`, reading the spec's `duplicate?` as optional rather than as part of the name.
+- `normalizeDecision` takes no list of existing issues, so `duplicateOf` is only checked to be a positive integer other than the issue's own number. It accepts `"#4"` as 4.
+- When the gate passes, `autoLabels` is the decision's labels (already filtered to allowed ones). Otherwise it is empty.
+- Type checks run in this order: bug, question (title only), docs, feature, chore.
+- "Crash in production" counts as P0 only when the text mentions both a crash and production.
+EXIT 0

@@ -1,0 +1,11 @@
+I wrote `src/github.ts` and `test/github.test.ts`. All 18 tests in the new file pass with `node --test test/github.test.ts`. I did not run the full `node --test test/`, and no other files were touched.
+
+- **Client:** `GitHub` and `GitHubError` are implemented per the Task 1 spec. That covers issues, labels, once-only comments, duplicate closing, `getFile`, `putFileOnBranch` and `openPullRequestWithFile`. Auth headers, `rateLimitRemaining` and token redaction are in too.
+- **Tests:** they use a fake `fetch` that records calls and cover every case the spec lists. They also cover the 409 retry, a second conflict giving up, and network failures.
+- **Assumptions beyond the spec:**
+  - `getFile` takes an optional `ref` so it can read a file on a branch.
+  - `openPullRequestWithFile` checks for an open PR on that head first and returns it with `existed: true` before writing anything.
+  - `listOpenIssueTitles` also excludes pull requests.
+  - Listing endpoints page up to 5 × 100 items.
+  - A network failure throws `GitHubError` with status 0.
+EXIT 0

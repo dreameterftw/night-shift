@@ -1,0 +1,22 @@
+Task 4 is implemented in `web/index.html`, `web/styles.css` and `web/app.js`, and `node --check web/app.js` passes. I did not open the dashboard in a browser, so none of it has been exercised visually. That includes the "Until 7 AM" chip, the 600 ms power-cut flicker, the "Approve all" confirm and the notification prompt.
+
+- **Theme:**
+  - A star canvas with 160 twinkling stars and a shooting star every 12–25 s. It is static under reduced motion and pauses when the tab is hidden.
+  - A moon that arcs across the header with shift progress and sits low on the left when idle.
+  - `--dawn` blends the page from navy to a purple-to-orange gradient after 75% of the shift. When the shift has ended, a sun replaces the moon, the hero says "☀️ Good morning", and a "☀️ ready" badge appears on the Morning report tab.
+- **Crew and ticker:** Six crew cards. The awake member glows, bobs and shows a bubble, the others show "zZz", and the member at a halted step shows ⚡ and "Lost power, waiting for restart…". Clicking a card scrolls to "The crew at work". A live ticker under the tabs slides in the newest journal message.
+- **Interactivity:**
+  - Clock-out preset chips: "Until 7 AM", "2 h demo", "8 h" and "Demo: 1 min cycles".
+  - Pull the plug: a flicker effect, then a power-cut banner that clears once Omega is up and a later `run_resumed` event appears.
+  - Issue drawer (`role="dialog"`, focus trapped, Esc closes) and the five issue filter chips, which combine with the text filter.
+  - Needs-you shortcuts (`j k a r`) with a "⌨ j k a r" hint, and an "Approve all labels & escalations" button that only approves `escalate` proposals, after a `confirm()`.
+  - "Wake me for P0" toggle saved in localStorage, with a Notification and a pulsing red banner. It ignores issues already present when the page loads.
+  - Cost chip in "Tonight so far", hidden when `cost` is missing, and a "Copy as Markdown" button that fetches `/api/report` and copies it.
+- **Safety and layout:** Every API string goes through `esc()` before `innerHTML`, and there are no inline handlers, `eval` or `javascript:` URLs. I added a `safeUrl` check (http/https only) to the issue links. I added a breakpoint at 600 px; I did not test the layout at 380 px.
+
+Assumptions and deviations from the spec:
+- I changed the hours input to `step="any"` so computed values like 6.7 h are valid.
+- The pull-plug banner also clears after 3 minutes so it cannot stay stuck if no run resumes.
+- The crew bubbles use static text per step, so "Sorting 8 issues…" is just "Sorting the new issues…".
+- Random numbers come from `crypto.getRandomValues` rather than `Math.random`, to avoid a Sonar hotspot.
+- To keep animations and focus stable during the 2.5 s polling, the crew, issues and proposals panels only re-render when their markup changes. Proposal buttons now use event delegation.

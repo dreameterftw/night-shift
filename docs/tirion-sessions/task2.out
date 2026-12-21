@@ -1,0 +1,11 @@
+I wrote `src/deps.ts` and `test/deps.test.ts`, and all 11 tests in `test/deps.test.ts` pass with `node --test`. I didn't run the rest of `test/`, and the tests use a fake `fetch`, so nothing touched the network.
+
+- **Functions:** `src/deps.ts` has `parseManifest`, `classifyUpdate`, `checkDependencies`, `bumpPackageJson` and `summarizeFindings`, as specified in Task 2. A failed lookup for one package gives `latest: null, updateType: "unknown"` and doesn't affect the others. Registry lookups run at most 6 at a time, and OSV vulnerability detail lookups are capped at 15.
+- **Version bumping:** `bumpPackageJson` rewrites only the matching version strings in place. This keeps the original `^`/`~` prefix, the file's formatting and the trailing newline.
+- **Tests:** `test/deps.test.ts` covers every function. It also covers a failing registry lookup, an OSV outage, the `max` limit, the concurrency limit and the 15-lookup cap.
+
+I made these assumptions where the task was open:
+- **Unsupported specs:** `parseManifest` also skips npm specs that aren't plain numeric versions (for example `1.x`, `npm:` aliases and `user/repo`), and it returns `[]` for invalid JSON or unknown file names.
+- **Pre-releases:** `classifyUpdate` treats a pre-release to its release (such as `1.0.0-beta.1` to `1.0.0`) as `patch`.
+- **Request order:** The OSV batch request runs after the registry lookups, not alongside them, so the concurrency limit of 6 holds overall.
+EXIT 0

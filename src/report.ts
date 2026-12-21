@@ -1,0 +1,116 @@
+// Builds the morning report from the journal and the crew state, and publishes it to GitHub.
+import { GitHub } from "./github.ts";
+import { summarizeFindings } from "./deps.ts";
+import { journal, loadCrewState, loadShift, readJournal } from "./store.ts";
+import type { JournalEvent } from "./types.ts";
+
+export interface ShiftStats {
+  cycles: number;
+  issuesTriaged: number;
+  labelled: number;
+  needsYou: number;
+  pendingProposals: number;
+  crashes: number;
+  resumes: number;
+  outdated: number;
+  vulnerable: number;
+  errors: number;
+}
+
+export function shiftEvents(): JournalEvent[] {
+  const shift = loadShift();
+  const since = shift.startedAt ?? "";
+  return readJournal().filter((e) => e.at >= since);
+}
+
+export function computeStats(events = shiftEvents()): ShiftStats {
+  const crew = loadCrewState();
+  const count = (k: JournalEvent["kind"]) => events.filter((e) => e.kind === k).length;
+  const triagedNow = events.filter((e) => e.kind === "issue_triaged");
+  const deps = summarizeFindings(crew.deps.findings);
+  return {
+    cycles: count("cycle_finished"),
+    issuesTriaged: new Set(triagedNow.map((e) => e.data?.number)).size,
+    labelled: events.filter((e) => e.kind === "cycle_finished").reduce((n, e) => n + Number(e.data?.labelled ?? 0), 0),
+    needsYou: Object.values(crew.triaged).filter((t) => t.needsHuman).length,
+    pendingProposals: Object.values(crew.proposals).filter((p) => p.status === "pending").length,
+    crashes: count("crash_detected"),
+    resumes: count("run_resumed"),
+    outdated: deps.outdated,
+    vulnerable: deps.vulnerable,
+    errors: count("error"),
+  };
+}
+
+function time(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+export function morningReportMarkdown(sonar?: { status: string; url: string } | null): string {
+  const shift = loadShift();
+  const events = shiftEvents();
+  const s = computeStats(events);
+  const crew = loadCrewState();
+  const lines: string[] = [
+    `# Night Shift: morning report`,
+    "",
+    `Repo: **${shift.repo ?? process.env.NIGHTSHIFT_REPO ?? "?"}** · shift ${shift.startedAt ? new Date(shift.startedAt).toLocaleString() : "not started"} → ${shift.endsAt ? new Date(shift.endsAt).toLocaleString() : "?"}`,
+    "",
+    "Good morning. Here is what happened while you were asleep:",
+    "",
+    `- ${s.issuesTriaged} issue(s) sorted and labelled over ${s.cycles} cycle(s)`,
+    `- ${s.outdated} outdated package(s), ${s.vulnerable} with known vulnerabilities`,
+  ];
+  for (const e of events.filter((x) => x.kind === "crash_detected" || x.kind === "run_resumed")) {
+    lines.push(`- ${time(e.at)}: ${e.message}`);
+  }
+  if (sonar) lines.push(`- SonarQube quality gate: **${sonar.status}** ([details](${sonar.url}))`);
+  lines.push(`- Needs you: **${s.pendingProposals}** action(s) to approve`);
+  const pending = Object.values(crew.proposals).filter((p) => p.status === "pending");
+  if (pending.length) {
+    lines.push("", "## Waiting for your approval", "");
+    for (const p of pending) lines.push(`- [ ] ${p.title}`);
+  }
+  const triaged = Object.entries(crew.triaged).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 40);
+  if (triaged.length) {
+    lines.push("", "## Triage", "", "| Issue | Type | Priority | Confidence | Summary |", "|---|---|---|---|---|");
+    for (const [num, t] of triaged) {
+      const flag = t.needsHuman ? " ⚑" : "";
+      lines.push(`| [#${num}](${t.url}) | ${t.decision.type} | ${t.decision.priority}${flag} | ${Math.round(t.decision.confidence * 100)}% | ${t.decision.summary.replaceAll("|", "\\|")} |`);
+    }
+  }
+  lines.push("", "## Timeline", "");
+  for (const e of events.slice(-60)) lines.push(`- \`${time(e.at)}\` ${e.message}`);
+  lines.push("", "_Written by Night Shift, built with Tirion and run on Omega._", "");
+  return lines.join("\n");
+}
+
+/** Commits the report, the journal and the crew state to the data branch of the project repo. */
+export async function publishToGitHub(sonar?: { status: string; url: string } | null): Promise<string | null> {
+  const token = process.env.GITHUB_TOKEN?.trim();
+  const repo = (process.env.NIGHTSHIFT_DATA_REPO || process.env.NIGHTSHIFT_REPO)?.trim();
+  if (!token || !repo) return null;
+  const branch = process.env.NIGHTSHIFT_DATA_BRANCH || "night-shift-data";
+  const gh = new GitHub({ token, repo });
+  const shift = loadShift();
+  const day = (shift.startedAt ?? new Date().toISOString()).slice(0, 10);
+  const files: [string, string][] = [
+    ["MORNING_REPORT.md", morningReportMarkdown(sonar)],
+    [`shifts/${day}/journal.jsonl`, shiftEvents().map((e) => JSON.stringify(e)).join("\n") + "\n"],
+    [`shifts/${day}/crew-state.json`, JSON.stringify(loadCrewState(), null, 2)],
+    [`shifts/${day}/shift.json`, JSON.stringify(shift, null, 2)],
+  ];
+  for (const [path, content] of files) {
+    await gh.putFileOnBranch({ branch, path, content, message: `night-shift: update ${path}` });
+  }
+  return `https://github.com/${repo}/blob/${branch}/MORNING_REPORT.md`;
+}
+
+export async function safePublish(sonar?: { status: string; url: string } | null): Promise<string | null> {
+  try {
+    return await publishToGitHub(sonar);
+  } catch (err) {
+    journal({ kind: "error", message: `Could not publish the report to GitHub: ${err instanceof Error ? err.message : String(err)}` });
+    return null;
+  }
+}

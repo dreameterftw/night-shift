@@ -1,0 +1,9 @@
+.env
+node_modules/
+.omega/
+.nightshift/
+coverage/
+lcov.info
+*.log
+.tirion-logs/
+.shots/

@@ -1,0 +1,27 @@
+{
+  "name": "night-shift",
+  "version": "1.0.0",
+  "description": "An overnight AI crew that triages GitHub issues and keeps dependencies healthy. Built with Tirion, runs on Omega.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/supervisor.ts",
+    "shift": "node src/supervisor.ts --start-shift",
+    "studio": "omega dev",
+    "seed": "node scripts/seed-sandbox.ts",
+    "seed:drip": "node scripts/seed-sandbox.ts --drip 2",
+    "test": "node --test test/*.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.ts --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

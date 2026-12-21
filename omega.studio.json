@@ -1,0 +1,6 @@
+{
+  "name": "night-shift",
+  "entries": [
+    { "id": "night-shift", "kind": "workflow", "module": "./src/crew/workflow.ts", "export": "workflow", "env": ".env" }
+  ]
+}
