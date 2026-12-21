@@ -193,7 +193,7 @@
     for (const e of d.journal.filter((x) => x.kind === "crash_detected" || x.kind === "run_resumed").slice(0, 4).reverse()) {
       items.push(el("li", { class: e.kind === "run_resumed" ? "accent" : "" }, e.message));
     }
-    if (d.sonar) items.push(el("li", {}, "SonarQube quality gate: ", el("a", { href: d.sonar.url }, d.sonar.status), "."));
+    if (d.sonar) items.push(el("li", {}, el("span", {}, "SonarQube quality gate: ", el("a", { href: d.sonar.url }, d.sonar.status), ".")));
     const pending = d.proposals.filter((p) => p.status === "pending");
     items.push(el("li", { class: pending.length ? "accent" : "" }, `Needs a human: ${pending.length} action(s) to approve.`));
     $("items").replaceChildren(...items);
