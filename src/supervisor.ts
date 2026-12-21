@@ -163,6 +163,15 @@ async function runCycleNow(trigger: string): Promise<StudioRun | null> {
   return studio.startRun(ENTRY, { trigger });
 }
 
+// Watchdog: without an Omega cron a cycle is due every interval; with one, only when the cron has missed two intervals.
+async function cycleOverdue(intervalMin: number, hasCron: boolean): Promise<boolean> {
+  const window = intervalMin * 60_000 * (hasCron ? 2 : 1);
+  if (Date.now() - lastFallbackCycle < window) return false;
+  const latest = (await studio.listRuns(undefined, 1).catch(() => []))[0];
+  const startedAt = latest ? Date.parse(latest.startedAt ?? latest.createdAt) : 0;
+  return Date.now() - startedAt > window;
+}
+
 // The supervisor tick: end the shift on time, schedule cycles when the Omega cron is unavailable,
 // and publish the report after every finished cycle.
 let publishedCycles = -1;
@@ -173,7 +182,8 @@ async function tick(): Promise<void> {
     await endShift("scheduled end");
     return;
   }
-  if (!shift.cronId && omegaUp && Date.now() - lastFallbackCycle > shift.intervalMin * 60_000) {
+  if (omegaUp && (await cycleOverdue(shift.intervalMin, Boolean(shift.cronId)))) {
+    if (shift.cronId) journal({ kind: "error", message: "No cycle started for two intervals: the supervisor started one itself" });
     await runCycleNow("supervisor schedule").catch((e) => journal({ kind: "error", message: `Cycle start failed: ${errMsg(e)}` }));
   }
   const cycles = computeStats().cycles;
