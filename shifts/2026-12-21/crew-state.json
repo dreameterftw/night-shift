@@ -1,5 +1,5 @@
 {
-  "cursor": "2026-12-21T09:02:57Z",
+  "cursor": "2026-12-21T10:12:59Z",
   "triaged": {
     "1": {
       "decision": {
@@ -430,6 +430,45 @@
       "reasons": [],
       "runId": "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef",
       "at": "2026-12-21T09:15:18.956Z"
+    },
+    "15": {
+      "decision": {
+        "number": 15,
+        "type": "bug",
+        "priority": "P2",
+        "labels": [
+          "bug",
+          "P2-medium",
+          "needs-info"
+        ],
+        "area": "runtime",
+        "summary": "The server reportedly crashes immediately on startup after upgrading to Node 22. There are no logs, version details or reproduction steps yet, so the cause is unknown.",
+        "duplicateOf": null,
+        "missingInfo": [
+          "Crash output or stack trace from startup",
+          "Exact Node 22 version (node -v) and package manager version",
+          "App version or commit being run",
+          "Steps used to start the server (command, environment, Docker or not)",
+          "Which Node version worked before the upgrade"
+        ],
+        "suggestedReply": "Thanks for reporting this. A crash on startup after a Node upgrade is worth looking into. Could you paste the full error output or stack trace from starting the server, and tell us the exact Node version (`node -v`), the app version or commit, and the command you use to start it? Also let us know which Node version worked before. With that information we can try to reproduce it.",
+        "confidence": 0.7,
+        "source": "crew",
+        "reviewNotes": "Mostly ok. All labels are in the repo list, and needs-info is correct because there are no logs or versions. No duplicate exists: #15 is the only Node 22 crash report. P2 is reasonable because the report is unverified and the user can stay on the previous Node version. I removed the speculative workaround from the summary and shortened the reply's last sentence so it doesn't imply a commitment."
+      },
+      "title": "Crash on startup with Node 22",
+      "url": "https://github.com/dreameterftw/night-shit-sandbox/issues/15",
+      "updatedAt": "2026-12-21T10:12:59Z",
+      "labelsApplied": [
+        "bug",
+        "P2-medium",
+        "needs-info",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": false,
+      "reasons": [],
+      "runId": "workflow_run_8f1b18d7-e009-4500-888d-697388b4e55f",
+      "at": "2026-12-21T10:15:20.818Z"
     }
   },
   "proposals": {
@@ -701,6 +740,20 @@
       },
       "createdAt": "2026-12-21T09:15:18.955Z",
       "runId": "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef",
+      "status": "pending"
+    },
+    "comment:15": {
+      "id": "comment:15",
+      "kind": "comment",
+      "title": "Reply on #15",
+      "detail": "Thanks for reporting this. A crash on startup after a Node upgrade is worth looking into. Could you paste the full error output or stack trace from starting the server, and tell us the exact Node version (`node -v`), the app version or commit, and the command you use to start it? Also let us know which Node version worked before. With that information we can try to reproduce it.",
+      "issueNumber": 15,
+      "payload": {
+        "body": "Thanks for reporting this. A crash on startup after a Node upgrade is worth looking into. Could you paste the full error output or stack trace from starting the server, and tell us the exact Node version (`node -v`), the app version or commit, and the command you use to start it? Also let us know which Node version worked before. With that information we can try to reproduce it.",
+        "labels": []
+      },
+      "createdAt": "2026-12-21T10:15:20.818Z",
+      "runId": "workflow_run_8f1b18d7-e009-4500-888d-697388b4e55f",
       "status": "pending"
     }
   },
@@ -988,6 +1041,7 @@
     "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef",
     "workflow_run_8b32f85c-4e5d-4951-a994-7aa2a805fed6",
     "workflow_run_26b01bec-a5af-4119-91d7-84bcb6c0bddf",
-    "workflow_run_e42d83ba-7e66-49b2-ad1a-01edfc52778a"
+    "workflow_run_e42d83ba-7e66-49b2-ad1a-01edfc52778a",
+    "workflow_run_8f1b18d7-e009-4500-888d-697388b4e55f"
   ]
 }
