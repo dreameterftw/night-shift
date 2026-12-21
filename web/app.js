@@ -24,6 +24,17 @@ function setHtml(el, html) {
   lastHtml.set(el, html);
   el.innerHTML = html;
 }
+/** Build a DOM node without markup parsing: props become attributes (className/text are properties), children are text or nodes. */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "className") node.className = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
 function safeUrl(u) {
   return /^https?:\/\//i.test(String(u ?? "")) ? String(u) : "#";
 }
@@ -97,14 +108,14 @@ if (location.hash) selectTab(location.hash.slice(1));
 // ---------------------------------------------------------------- actions
 $("btn-start").addEventListener("click", (e) => act(e.currentTarget, () => post("/api/shift/start", { hours: Number($("in-hours").value), intervalMin: Number($("in-interval").value) }), "Shift started. Sleep well 🌙"));
 $("btn-stop").addEventListener("click", (e) => {
-  if (confirm("End the shift now? The crew stops scheduling new cycles.")) act(e.currentTarget, () => post("/api/shift/stop"), "Shift ended");
+  if (confirm("End the shift now? The crew stops scheduling new cycles.")) void act(e.currentTarget, () => post("/api/shift/stop"), "Shift ended");
 });
 $("btn-cycle").addEventListener("click", (e) => act(e.currentTarget, () => post("/api/cycle"), "Cycle started"));
 $("btn-plug").addEventListener("click", (e) => {
   if (busy) return;
   powerCutEffect();
   const at = state ? Date.parse(state.now) : Date.now();
-  act(e.currentTarget, async () => {
+  void act(e.currentTarget, async () => {
     await post("/api/pull-plug");
     plug = { at, wall: Date.now(), time: new Date(), sawDown: false };
   }, "⚡ Plug pulled. Watch the crew pick up where it stopped");
@@ -124,7 +135,7 @@ $("btn-approve-all").addEventListener("click", (e) => {
     return;
   }
   if (!confirm(`Approve ${list.length} label & escalation proposal(s)? Replies, duplicate closes and PRs are never approved in bulk.`)) return;
-  act(e.currentTarget, async () => {
+  void act(e.currentTarget, async () => {
     for (const p of list) await post(`/api/proposals/${encodeURIComponent(p.id)}/approve`, {});
   }, `Approved ${list.length} escalation(s) ✔`);
 });
@@ -363,26 +374,30 @@ function renderStats(s) {
   const cost = s.cost;
   chip.hidden = !cost || typeof cost.usd !== "number";
   if (!chip.hidden) chip.textContent = `$${cost.usd.toFixed(2)} · ${fmtTokens((cost.inputTokens || 0) + (cost.outputTokens || 0))} tokens`;
-  $("stats").innerHTML = tiles.map(([n, label, cls]) => `<div class="stat ${cls || ""}"><b>${esc(n)}</b><span>${esc(label)}</span></div>`).join("");
+  $("stats").replaceChildren(...tiles.map(([n, label, cls]) => el("div", { className: cls ? `stat ${cls}` : "stat" }, el("b", null, n), el("span", null, label))));
 }
 
 function renderRuns(s) {
   const banner = $("recovery-banner");
   if (s.lastRecovery && Date.now() - Date.parse(s.lastRecovery.at) < 10 * 60_000) {
     banner.hidden = false;
-    banner.innerHTML = `↻ <b>Recovered.</b> Run <code>${esc(s.lastRecovery.runId.slice(-8))}</code> picked up again at ${esc(clock(s.lastRecovery.at))} from <b>step ${esc(s.lastRecovery.fromStep)} of 6</b>. Finished steps were not repeated.`;
+    banner.replaceChildren(
+      "↻ ", el("b", null, "Recovered."), " Run ", el("code", null, s.lastRecovery.runId.slice(-8)),
+      ` picked up again at ${clock(s.lastRecovery.at)} from `, el("b", null, `step ${s.lastRecovery.fromStep} of 6`),
+      ". Finished steps were not repeated.",
+    );
   } else {
     banner.hidden = true;
   }
   if (!s.omega.up) {
-    $("runs").innerHTML = `<div class="empty">⚡ Omega is down. The supervisor is bringing it back, and any interrupted run will continue from its last checkpoint…</div>`;
+    $("runs").replaceChildren(el("div", { className: "empty" }, "⚡ Omega is down. The supervisor is bringing it back, and any interrupted run will continue from its last checkpoint…"));
     return;
   }
   if (!s.runs.length) {
-    $("runs").innerHTML = `<div class="empty">No cycles yet. Clock out to start the shift, or run a cycle now.</div>`;
+    $("runs").replaceChildren(el("div", { className: "empty" }, "No cycles yet. Clock out to start the shift, or run a cycle now."));
     return;
   }
-  $("runs").innerHTML = s.runs.map((r) => {
+  $("runs").replaceChildren(...s.runs.map((r) => {
     const steps = s.steps.map((st, i) => {
       const done = r.completed.includes(st.id);
       const isNext = !done && (r.completed.length === i);
@@ -390,11 +405,15 @@ function renderRuns(s) {
       if (isNext && r.status === "running") cls = "active";
       if (isNext && r.status === "interrupted") cls = "halted";
       if (isNext && r.status === "failed") cls = "failed";
-      return `<div class="step ${cls}"><i>step ${i + 1}</i>${esc(st.name)}</div>`;
-    }).join("");
-    const resumed = r.resumed ? `<span class="tag resumed">resumed after crash</span>` : "";
-    return `<div class="run"><div class="run-head"><span><code>${esc(r.id.slice(-12))}</code> · started ${esc(clock(r.startedAt))}${r.endedAt ? ` · ended ${esc(clock(r.endedAt))}` : ""}</span><span class="row gap">${resumed}<span class="tag ${esc(r.status)}">${esc(r.status)}</span></span></div><div class="steps">${steps}</div></div>`;
-  }).join("");
+      return el("div", { className: `step ${cls}` }, el("i", null, `step ${i + 1}`), st.name);
+    });
+    const resumed = r.resumed ? el("span", { className: "tag resumed" }, "resumed after crash") : null;
+    return el("div", { className: "run" },
+      el("div", { className: "run-head" },
+        el("span", null, el("code", null, r.id.slice(-12)), ` · started ${clock(r.startedAt)}${r.endedAt ? ` · ended ${clock(r.endedAt)}` : ""}`),
+        el("span", { className: "row gap" }, resumed, el("span", { className: `tag ${r.status}` }, r.status))),
+      el("div", { className: "steps" }, ...steps));
+  }));
 }
 
 function renderMorning(s) {
@@ -408,7 +427,7 @@ function renderMorning(s) {
   if (s.sonar) items.push(["🛡", `SonarQube quality gate: ${s.sonar.status}`]);
   const pending = s.proposals.filter((p) => p.status === "pending");
   items.push(["👋", `Needs you: ${pending.length} action(s) to approve`]);
-  $("report-list").innerHTML = items.map(([i, t]) => `<li data-icon="${esc(i)}">${esc(t)}</li>`).join("");
+  $("report-list").replaceChildren(...items.map(([i, t]) => el("li", { "data-icon": i }, t)));
   $("hero-title").textContent = s.shift.status === "ended" ? "☀️ Good morning. Here is what happened while you were asleep:" : "Good morning. Here is what happened while you were asleep:";
   $("report-time").textContent = `Morning report · ${new Date(s.now).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" })}`;
   const pub = $("btn-published");
@@ -453,11 +472,11 @@ $("proposals").addEventListener("click", (e) => {
   const reject = e.target.closest("[data-reject]");
   if (approve) {
     const ta = box.querySelector(`textarea[data-body="${CSS.escape(approve.dataset.approve)}"]`);
-    act(approve, () => post(`/api/proposals/${approve.dataset.approve}/approve`, ta ? { body: ta.value } : {}), "Done ✔");
+    void act(approve, () => post(`/api/proposals/${approve.dataset.approve}/approve`, ta ? { body: ta.value } : {}), "Done ✔");
     return;
   }
   if (reject) {
-    act(reject, () => post(`/api/proposals/${reject.dataset.reject}/reject`), "Rejected");
+    void act(reject, () => post(`/api/proposals/${reject.dataset.reject}/reject`), "Rejected");
     return;
   }
   const card = e.target.closest(".proposal[data-pid]");
@@ -534,10 +553,10 @@ function renderIssues() {
 // ---------------------------------------------------------------- issue drawer
 let drawerOpener = null;
 function chip(text, cls = "") {
-  return `<span class="chip static ${esc(cls)}">${esc(text)}</span>`;
+  return el("span", { className: `chip static ${cls}` }, text);
 }
 function listSection(title, items) {
-  return `<h3>${esc(title)}</h3>${items.length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="muted">None</p>`}`;
+  return [el("h3", null, title), items.length ? el("ul", null, ...items.map((i) => el("li", null, i))) : el("p", { className: "muted" }, "None")];
 }
 function openDrawer(number, opener) {
   const t = state?.triaged.find((x) => x.number === number);
@@ -545,17 +564,17 @@ function openDrawer(number, opener) {
   const d = t.decision;
   drawerOpener = opener || document.activeElement;
   $("drawer-title").textContent = `#${t.number} ${t.title}`;
-  $("drawer-body").innerHTML = [
-    `<p><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">Open on GitHub ↗</a></p>`,
-    `<div class="chips">${chip(d.type)}${chip(d.priority, `prio ${d.priority}`)}${chip(`area: ${d.area}`)}${chip(`${Math.round(d.confidence * 100)}% confident`)}${d.source === "rules" ? chip("offline rules") : ""}</div>`,
-    `<h3>Summary</h3><p>${esc(d.summary)}</p>`,
-    d.duplicateOf ? `<p class="flag">May duplicate #${esc(d.duplicateOf)}</p>` : "",
-    listSection("Missing info", d.missingInfo || []),
-    `<h3>Reviewer notes</h3><p>${d.reviewNotes ? esc(d.reviewNotes) : `<span class="muted">None</span>`}</p>`,
-    listSection("Quality-gate reasons", t.reasons || []),
-    listSection("Labels applied", t.labelsApplied || []),
-    `<h3>Drafted reply</h3>${d.suggestedReply ? `<pre class="reply">${esc(d.suggestedReply)}</pre>` : `<p class="muted">No reply drafted</p>`}`,
-  ].join("");
+  $("drawer-body").replaceChildren(
+    el("p", null, el("a", { href: safeUrl(t.url), target: "_blank", rel: "noopener" }, "Open on GitHub ↗")),
+    el("div", { className: "chips" }, chip(d.type), chip(d.priority, `prio ${d.priority}`), chip(`area: ${d.area}`), chip(`${Math.round(d.confidence * 100)}% confident`), d.source === "rules" ? chip("offline rules") : null),
+    el("h3", null, "Summary"), el("p", null, d.summary),
+    ...(d.duplicateOf ? [el("p", { className: "flag" }, `May duplicate #${d.duplicateOf}`)] : []),
+    ...listSection("Missing info", d.missingInfo || []),
+    el("h3", null, "Reviewer notes"), el("p", null, d.reviewNotes ? d.reviewNotes : el("span", { className: "muted" }, "None")),
+    ...listSection("Quality-gate reasons", t.reasons || []),
+    ...listSection("Labels applied", t.labelsApplied || []),
+    el("h3", null, "Drafted reply"), d.suggestedReply ? el("pre", { className: "reply" }, d.suggestedReply) : el("p", { className: "muted" }, "No reply drafted"),
+  );
   $("drawer-backdrop").hidden = false;
   $("drawer").hidden = false;
   document.body.classList.add("drawer-open");
@@ -613,20 +632,32 @@ function renderDeps(s) {
   $("deps-meta").textContent = d.checkedAt ? `${d.manifest ?? "no manifest"} · checked ${clock(d.checkedAt)}` : "Not checked yet";
   const rows = [...d.findings].sort((a, b) => b.vulnerabilities.length - a.vulnerabilities.length || order(a.updateType) - order(b.updateType));
   if (!rows.length) {
-    $("deps").innerHTML = `<div class="empty">The dependency medic runs on the first cycle of the shift and every few hours after.</div>`;
+    $("deps").replaceChildren(el("div", { className: "empty" }, "The dependency medic runs on the first cycle of the shift and every few hours after."));
     return;
   }
-  $("deps").innerHTML = `<table><thead><tr><th>Package</th><th>Current</th><th>Latest</th><th>Update</th><th>Vulnerabilities</th></tr></thead><tbody>${rows.map((f) => `<tr><td>${esc(f.name)} <span class="muted">${esc(f.ecosystem)}</span></td><td>${esc(f.current)}</td><td>${esc(f.latest ?? "?")}</td><td>${esc(f.updateType)}</td><td>${f.vulnerabilities.length ? f.vulnerabilities.map((v) => `<div><b class="prio P0">${esc(v.severity)}</b> ${esc(v.id)} <span class="muted">${esc(v.summary)}</span></div>`).join("") : `<span class="muted">none known</span>`}</td></tr>`).join("")}</tbody></table>`;
+  const vulnCell = (f) => (f.vulnerabilities.length
+    ? f.vulnerabilities.map((v) => el("div", null, el("b", { className: "prio P0" }, v.severity), ` ${v.id} `, el("span", { className: "muted" }, v.summary)))
+    : [el("span", { className: "muted" }, "none known")]);
+  $("deps").replaceChildren(el("table", null,
+    el("thead", null, el("tr", null, ...["Package", "Current", "Latest", "Update", "Vulnerabilities"].map((h) => el("th", null, h)))),
+    el("tbody", null, ...rows.map((f) => el("tr", null,
+      el("td", null, `${f.name} `, el("span", { className: "muted" }, f.ecosystem)),
+      el("td", null, f.current),
+      el("td", null, f.latest ?? "?"),
+      el("td", null, f.updateType),
+      el("td", null, ...vulnCell(f)))))));
 }
 function order(t) {
   return { major: 0, minor: 1, patch: 2, unknown: 3, none: 4 }[t] ?? 5;
 }
 
 function renderJournal(s) {
-  $("journal").innerHTML = s.journal.slice(0, 200).map((e) => {
+  const items = s.journal.slice(0, 200).map((e) => {
     const cls = { crash_detected: "crash", run_resumed: "resumed", omega_restarted: "crash", error: "error" }[e.kind] || "";
-    return `<li class="${cls}"><time>${esc(clock(e.at))}</time><span>${esc(ICON[e.kind] || "•")}</span><span>${esc(e.message)}</span></li>`;
-  }).join("") || `<li><span></span><span></span><span class="muted">Nothing yet.</span></li>`;
+    return el("li", { className: cls }, el("time", null, clock(e.at)), el("span", null, ICON[e.kind] || "•"), el("span", null, e.message));
+  });
+  if (!items.length) items.push(el("li", null, el("span"), el("span"), el("span", { className: "muted" }, "Nothing yet.")));
+  $("journal").replaceChildren(...items);
 }
 
 async function refresh() {
@@ -738,5 +769,5 @@ window.addEventListener("resize", sizeSky);
 sizeSky();
 kickSky();
 
-refresh();
-setInterval(() => { if (!busy) refresh(); }, 2500);
+void refresh();
+setInterval(() => { if (!busy) void refresh(); }, 2500);

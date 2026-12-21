@@ -48,7 +48,7 @@ function parsePackageJson(text: string): ManifestDep[] {
   return out;
 }
 
-const REQUIREMENT_LINE = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*==\s*([^\s;,#]+)/;
+const REQUIREMENT_LINE = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\]\s*)?==\s*([^\s;,#]+)/;
 
 function parseRequirementLine(raw: string): ManifestDep | null {
   const line = raw.replace(/(?:^|\s)#.*$/, "").trim();

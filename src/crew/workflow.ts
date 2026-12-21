@@ -303,7 +303,7 @@ function proposalsFor(d: TriageDecision, gate: ReturnType<typeof qualityGate>, r
 }
 
 function queueDependencyPr(manifestPath: string, updates: { name: string; to: string }[], runId: string): void {
-  const key = updates.map((u) => `${u.name}@${u.to}`).sort().join(",");
+  const key = updates.map((u) => `${u.name}@${u.to}`).sort((a, b) => a.localeCompare(b)).join(",");
   const id = `dependency_pr:${key}`;
   updateCrewState((s) => {
     if (s.proposals[id]) return;

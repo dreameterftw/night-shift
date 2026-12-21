@@ -6,7 +6,7 @@
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+import { extname, join } from "node:path";
 import { loadEnv } from "./env.ts";
 import { OmegaStudio, type StudioRun } from "./omega-client.ts";
 import { GitHub } from "./github.ts";
@@ -42,9 +42,10 @@ let recovering = false;
 let lastRecovery: { runId: string; fromStep: number; at: string } | null = null;
 
 // ------------------------------------------------------------------ Omega process
+const TASKKILL = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"); // absolute: never resolved through PATH
 function killTree(pid: number): void {
   try {
-    if (process.platform === "win32") execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
+    if (process.platform === "win32") execFileSync(TASKKILL, ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
     else process.kill(-pid, "SIGKILL");
   } catch {
     // already gone
@@ -346,12 +347,19 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   return send(res, 404, { error: "not found" });
 }
 
+// The dashboard is three files. Serving only this fixed list means no path from the request ever reaches the filesystem.
+const STATIC_FILES: Record<string, string> = {
+  "/": "index.html",
+  "/index.html": "index.html",
+  "/app.js": "app.js",
+  "/styles.css": "styles.css",
+};
+
 function serveStatic(res: ServerResponse, path: string): void {
-  const rel = path === "/" ? "index.html" : path.slice(1);
-  const file = normalize(join(ROOT, "web", rel));
-  if (!file.startsWith(join(ROOT, "web")) || !existsSync(file)) return send(res, 404, "Not found", "text/plain");
-  res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store" });
-  res.end(readFileSync(file));
+  const name = STATIC_FILES[path];
+  if (!name) return send(res, 404, "Not found", "text/plain");
+  res.writeHead(200, { "Content-Type": MIME[extname(name)] ?? "application/octet-stream", "Cache-Control": "no-store" });
+  res.end(readFileSync(join(ROOT, "web", name)));
 }
 
 const server = createServer((req, res) => {

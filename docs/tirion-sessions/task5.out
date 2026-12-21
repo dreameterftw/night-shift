@@ -1,0 +1,15 @@
+All five fixes are in. `node --check web/app.js`, `npx tsc -p .` and `npm test` all pass (67/67). I did not run the dashboard in a browser, so the new DOM code is only syntax-checked. `src/supervisor.ts` also shows as modified in `git diff`. I didn't touch it, so it was already changed before this work.
+
+1. **`workflow.ts:306` (S2871):** `.sort()` now uses `(a, b) => a.localeCompare(b)`.
+2. **Linear-time regexes (S8786):**
+   - `deps.ts` `REQUIREMENT_LINE`: the adjacent `\s*…\s*` is now `\s*(?:\[[^\]]*\]\s*)?==`, which matches the same strings.
+   - `rules.ts` `missingBugInfo`: `^\s*1[.)]\s` became `^[^\S\r\n\u2028\u2029]*1[.)]\s`. Whitespace that spans lines was already covered by the next line start, so results are the same.
+   - `rules.ts` `extractJson`: the lazy fence regex is replaced by a small `fencedBlocks` generator that finds the fences with `indexOf`. It handles the optional `json` tag, skips leading whitespace and ignores an unclosed fence, as the regex did.
+3. **`app.js` XSS (S5696):**
+   - I added a helper `el(tag, props, ...children)`. It sets attributes with `setAttribute` and children as text nodes, so no markup is parsed.
+   - The three flagged spots (stats tiles, recovery banner, morning report list) now use `el` with `replaceChildren`.
+   - I also converted the runs list and its empty states, the deps table, the journal and the issue drawer. These all put API data into markup in the same way.
+   - The crew, proposals and issues-table views still use `setHtml` with `esc()`. They are large templates that rely on the diff-skip for focus and animations, so I left them unchanged.
+4. **Floating promises (S9383):** I added `void` to the `act(...)` calls at lines 100, 107, 127, 456 and 460, and to `refresh()` at lines 741 and 742. `act` and `refresh` both catch their own errors, so nothing can reject unhandled.
+5. **`index.html:11` (S6825):** the canvas is now `role="presentation" tabindex="-1"` with `aria-hidden` removed, so it is not a hidden focusable element. I could not confirm this clears the Sonar finding without a rescan.
+EXIT 0

@@ -104,7 +104,7 @@ export function classifyPriority(type: IssueType, text: string): Priority {
 export function missingBugInfo(body: string): string[] {
   const b = body.toLowerCase();
   const missing: string[] = [];
-  if (!/(steps to reproduce|how to reproduce|reproduc|repro\b|^\s*1[.)]\s)/m.test(b)) {
+  if (!/(steps to reproduce|how to reproduce|reproduc|repro\b|^[^\S\r\n\u2028\u2029]*1[.)]\s)/m.test(b)) {
     missing.push("steps to reproduce");
   }
   if (!/(version|\bv?\d+\.\d+(\.\d+)?\b)/.test(b)) missing.push("the version you are using");
@@ -196,11 +196,27 @@ function scanForJson(text: string): unknown | null {
   return null;
 }
 
+/** Bodies of ``` fences (optional "json" tag and leading whitespace skipped), found with plain string scans. */
+function* fencedBlocks(text: string): Generator<string> {
+  const fence = "```";
+  let pos = 0;
+  while (pos < text.length) {
+    const open = text.indexOf(fence, pos);
+    if (open < 0) return;
+    let start = open + fence.length;
+    if (text.slice(start, start + 4).toLowerCase() === "json") start += 4;
+    while (start < text.length && /\s/.test(text[start])) start++;
+    const close = text.indexOf(fence, start);
+    if (close < 0) return;
+    yield text.slice(start, close);
+    pos = close + fence.length;
+  }
+}
+
 export function extractJson(text: string): unknown | null {
   if (typeof text !== "string" || text.trim() === "") return null;
-  const fence = /```(?:json)?\s*\n?([\s\S]*?)```/gi;
-  for (const match of text.matchAll(fence)) {
-    const found = scanForJson(match[1] ?? "");
+  for (const block of fencedBlocks(text)) {
+    const found = scanForJson(block);
     if (found !== null) return found;
   }
   return scanForJson(text);
