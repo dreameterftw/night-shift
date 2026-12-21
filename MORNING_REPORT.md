@@ -12,14 +12,13 @@ Good morning. Here is what happened while you were asleep:
 - 11:11: 11:11 AM: the process stopped: the plug was pulled (demo)
 - 11:12: 11:12 AM: picked up again from step 6 of 6 (Apply & log); 5 finished step(s) were not repeated
 - SonarQube quality gate: **Passed** ([details](https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift))
-- Needs you: **12** action(s) to approve
+- Needs you: **11** action(s) to approve
 
 ## Waiting for your approval
 
 - [ ] Reply on #1
 - [ ] Reply on #3
 - [ ] Reply on #2
-- [ ] P0 on #2: confirm the critical label
 - [ ] Reply on #5
 - [ ] Reply on #4
 - [ ] Reply on #8
@@ -81,5 +80,6 @@ Good morning. Here is what happened while you were asleep:
 - `11:26` Dependency PR proposed (3 package(s))
 - `11:26` Triaged 2 issue(s), labelled 2, 0 need you
 - `11:27` Reply posted on #6
+- `11:28` #2 already had those labels
 
 _Written by Night Shift, built with Tirion and run on Omega._
