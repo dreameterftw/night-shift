@@ -1,14 +1,14 @@
 # Night Shift: run log
 
-Repo looked after: **dreameterftw/night-shit-sandbox** · generated 2026-12-21 12:30:13 UTC
+Repo looked after: **dreameterftw/night-shit-sandbox** · generated 2026-12-21 12:45:34 UTC
 
 | | |
 |---|---|
 | Shift started | 2026-12-21 06:00:26 UTC |
 | Scheduled end | 2026-12-21 14:00:26 UTC |
-| Last finished cycle | 2026-12-21 12:30:10 UTC |
-| Ran unattended for | **6.50 h** |
-| Cycles finished | 28 (one every 15 min, started by an Omega cron) |
+| Last finished cycle | 2026-12-21 12:45:20 UTC |
+| Ran unattended for | **6.75 h** |
+| Cycles finished | 29 (one every 15 min, started by an Omega cron) |
 | Longest gap between cycles | 15 min |
 | Crashes survived / runs resumed | 1 / 1 |
 | Human approvals during the shift | 0 |
@@ -53,3 +53,4 @@ Raw journal for this shift: `shifts/<date>/journal.jsonl` on this branch.
 | 26 | 12:00:29 | `b1215dd8d3b6` | Triaged 0 issue(s), labelled 0, 0 need you |
 | 27 | 12:15:08 | `3cce90b91413` | Triaged 0 issue(s), labelled 0, 0 need you |
 | 28 | 12:30:10 | `88b9c7289fd4` | Triaged 0 issue(s), labelled 0, 0 need you |
+| 29 | 12:45:20 | `581fd3733d07` | Triaged 1 issue(s), labelled 1, 1 need you |
