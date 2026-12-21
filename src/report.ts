@@ -106,11 +106,18 @@ export async function publishToGitHub(sonar?: { status: string; url: string } | 
   return `https://github.com/${repo}/blob/${branch}/MORNING_REPORT.md`;
 }
 
-export async function safePublish(sonar?: { status: string; url: string } | null): Promise<string | null> {
-  try {
-    return await publishToGitHub(sonar);
-  } catch (err) {
-    journal({ kind: "error", message: `Could not publish the report to GitHub: ${err instanceof Error ? err.message : String(err)}` });
-    return null;
-  }
+// Publishes run one at a time: two concurrent PUTs of the same file race on its sha and one gets a 409.
+let publishChain: Promise<unknown> = Promise.resolve();
+
+export function safePublish(sonar?: { status: string; url: string } | null): Promise<string | null> {
+  const next = publishChain.then(async () => {
+    try {
+      return await publishToGitHub(sonar);
+    } catch (err) {
+      journal({ kind: "error", message: `Could not publish the report to GitHub: ${err instanceof Error ? err.message : String(err)}` });
+      return null;
+    }
+  });
+  publishChain = next;
+  return next;
 }
