@@ -89,6 +89,50 @@ export function morningReportMarkdown(sonar?: { status: string; url: string } | 
 
 const PAGE_FILE = join(process.cwd(), "pages", "index.html");
 
+/** Proof of unattended work: every cycle of the shift, the gaps between them, and every crash and resume. */
+export function runLogMarkdown(now = new Date()): string {
+  const shift = loadShift();
+  const events = shiftEvents();
+  const cycles = events.filter((e) => e.kind === "cycle_finished");
+  const firstAt = shift.startedAt ? Date.parse(shift.startedAt) : now.getTime();
+  const last = cycles.at(-1);
+  const lastAt = last ? Date.parse(last.at) : firstAt;
+  const hours = (lastAt - firstAt) / 3_600_000;
+  let maxGap = 0;
+  for (let i = 1; i < cycles.length; i++) maxGap = Math.max(maxGap, Date.parse(cycles[i].at) - Date.parse(cycles[i - 1].at));
+  const humanEvents = events.filter((e) => e.kind === "proposal_done").length;
+  const incidents = events.filter((e) => e.kind === "crash_detected" || e.kind === "run_resumed" || e.kind === "omega_restarted");
+  const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+  const lines = [
+    "# Night Shift: run log",
+    "",
+    `Repo looked after: **${shift.repo ?? "?"}** · generated ${utc(now.toISOString())}`,
+    "",
+    "| | |",
+    "|---|---|",
+    `| Shift started | ${shift.startedAt ? utc(shift.startedAt) : "-"} |`,
+    `| Scheduled end | ${shift.endsAt ? utc(shift.endsAt) : "-"} |`,
+    `| Last finished cycle | ${last ? utc(last.at) : "-"} |`,
+    `| Ran unattended for | **${hours.toFixed(2)} h** |`,
+    `| Cycles finished | ${cycles.length} (one every ${shift.intervalMin} min, started by an Omega cron) |`,
+    `| Longest gap between cycles | ${Math.round(maxGap / 60_000)} min |`,
+    `| Crashes survived / runs resumed | ${events.filter((e) => e.kind === "crash_detected").length} / ${events.filter((e) => e.kind === "run_resumed").length} |`,
+    `| Human approvals during the shift | ${humanEvents} |`,
+    "",
+    "Raw journal for this shift: `shifts/<date>/journal.jsonl` on this branch.",
+    "",
+  ];
+  if (incidents.length) {
+    lines.push("## Crashes and recoveries", "");
+    for (const e of incidents) lines.push(`- \`${utc(e.at)}\` ${e.message}`);
+    lines.push("");
+  }
+  lines.push("## Every cycle", "", "| # | Finished (UTC) | Omega run | Result |", "|---|---|---|---|");
+  cycles.forEach((e, i) => lines.push(`| ${i + 1} | ${e.at.slice(11, 19)} | \`${(e.runId ?? "").slice(-12)}\` | ${e.message.replaceAll("|", "\\|")} |`));
+  lines.push("");
+  return lines.join("\n");
+}
+
 /** What the public GitHub Pages report reads. Only data that is already public on the sandbox repo. */
 export function publicSnapshot(sonar?: { status: string; url: string } | null): Record<string, unknown> {
   const shift = loadShift();
@@ -122,6 +166,7 @@ export async function publishToGitHub(sonar?: { status: string; url: string } | 
     ["index.html", readFileSync(PAGE_FILE, "utf8")],
     [".nojekyll", ""],
     ["MORNING_REPORT.md", morningReportMarkdown(sonar)],
+    ["RUN_LOG.md", runLogMarkdown()],
     [`shifts/${day}/journal.jsonl`, shiftEvents().map((e) => JSON.stringify(e)).join("\n") + "\n"],
     [`shifts/${day}/crew-state.json`, JSON.stringify(loadCrewState(), null, 2)],
     [`shifts/${day}/shift.json`, JSON.stringify(shift, null, 2)],

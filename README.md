@@ -11,6 +11,17 @@ Built with **[Tirion](https://www.sonarsource.com/)** (Sonar's coding agent) · 
 > - SonarQube quality gate: Passed
 > - Needs you: 4 actions to approve
 
+## Links
+
+| | |
+|---|---|
+| 🌙 **Live morning report** (public, updates after every cycle) | https://dreameterftw.github.io/night-shift/ |
+| 🛡 **SonarQube Cloud** (quality gate on `main`) | https://sonarcloud.io/summary/new_code?id=dreameterftw_night-shift |
+| 📜 **Run log** (6+ unattended hours, every cycle, every crash) | [RUN_LOG.md on `night-shift-data`](https://github.com/dreameterftw/night-shift/blob/night-shift-data/RUN_LOG.md) |
+| ☀️ **Morning report** (markdown) | [MORNING_REPORT.md on `night-shift-data`](https://github.com/dreameterftw/night-shift/blob/night-shift-data/MORNING_REPORT.md) |
+| 🧪 **Sandbox repo the crew looks after** | https://github.com/dreameterftw/night-shit-sandbox |
+| 🤖 **Tirion's build sessions** (prompts + output) | [docs/tirion-sessions](docs/tirion-sessions) |
+
 ![Tonight](docs/screenshots/tonight.png)
 
 ## Real results from the first night (sandbox repo)
@@ -71,8 +82,11 @@ Set `NIGHTSHIFT_STEP_DELAY_MS=15000` to slow steps down and make the window easy
 
 ## Nothing important lives only on the laptop
 
-After every cycle and at the end of the shift, the supervisor commits `MORNING_REPORT.md`, the journal and the crew
-state to the **`night-shift-data`** branch of this repo through the GitHub API.
+After every cycle the supervisor commits `MORNING_REPORT.md`, `RUN_LOG.md`, the raw journal, the crew state and a
+`latest.json` snapshot to the **`night-shift-data`** branch through the GitHub API. GitHub Pages serves that branch as
+the public, read-only [live morning report](https://dreameterftw.github.io/night-shift/), so anyone can follow the
+night without access to the machine. The local dashboard (`localhost:7070`) is the operator's control room: start or
+end the shift, pull the plug, approve and edit actions.
 
 ## Run it
 
@@ -94,6 +108,8 @@ Contents and Pull requests read/write on the sandbox and the data repo.
 - **Tirion** wrote the GitHub client, the dependency medic and the triage rules/quality gate with their tests, from
   the specs in [`docs/tirion-tasks.md`](docs/tirion-tasks.md) (headless `tirion --prompt` sessions).
 - **Claude Code** drove Tirion, designed the Omega workflow and the supervisor, and reviewed every change.
+- **Tirion also fixed SonarQube's findings** (DOM XSS, regex backtracking, floating promises) and did the editorial
+  redesign of the dashboard; every session is in [`docs/tirion-sessions`](docs/tirion-sessions).
 - **SonarQube Cloud** analyses every push and PR in GitHub Actions ([`.github/workflows/sonar.yml`](.github/workflows/sonar.yml))
   with test coverage; the morning report shows the current quality gate.
 
@@ -109,5 +125,6 @@ src/deps.ts            dependency medic (Tirion)
 src/rules.ts           offline triage rules + quality gate (Tirion)
 src/actions.ts         executes approved proposals, idempotently
 src/report.ts          morning report + publishing to GitHub
-web/                   the dashboard
+web/                   the operator dashboard
+pages/index.html       the public read-only morning report (GitHub Pages)
 ```

@@ -47,7 +47,7 @@ test("the morning report, journal and state are committed to the data branch of 
   const url = await publishToGitHub({ status: "Passed", url: "https://sonarcloud.io/x" });
   assert.equal(url, "https://github.com/o/project/blob/night-shift-data/MORNING_REPORT.md");
   const puts = calls.filter((c) => c.method === "PUT").map((c) => decodeURIComponent(c.url));
-  assert.equal(puts.length, 7);
+  assert.equal(puts.length, 8);
   assert.ok(puts.every((u) => u.includes("/repos/o/project/")));
   assert.ok(puts.some((u) => u.includes("shifts/2026-12-21/journal.jsonl")));
   assert.ok(calls.some((c) => c.method === "POST" && c.url.endsWith("/git/refs")), "creates the data branch");
@@ -64,7 +64,7 @@ test("concurrent publishes run one after the other", async () => {
   const calls = installFakeGitHub();
   const [a, b] = await Promise.all([safePublish(null), safePublish(null)]);
   assert.ok(a && b);
-  assert.equal(calls.filter((c) => c.method === "PUT").length, 14);
+  assert.equal(calls.filter((c) => c.method === "PUT").length, 16);
 });
 
 test("without a token nothing is published", async () => {

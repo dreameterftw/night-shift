@@ -9,7 +9,7 @@ process.env.NIGHTSHIFT_REPO = "o/r";
 
 const store = await import("../src/store.ts");
 const { decideProposal, executeProposal } = await import("../src/actions.ts");
-const { computeStats, morningReportMarkdown } = await import("../src/report.ts");
+const { computeStats, morningReportMarkdown, runLogMarkdown } = await import("../src/report.ts");
 import type { GitHub } from "../src/github.ts";
 import type { Proposal } from "../src/types.ts";
 
@@ -139,4 +139,12 @@ test("morning report counts the night and lists crashes, resumes and pending wor
   assert.match(md, /quality gate: \*\*Passed\*\*/);
   assert.match(md, /- \[ \] P0 on #9/);
   assert.match(md, /Cart \\\| crash/);
+});
+
+test("run log proves the unattended hours, gaps and incidents", () => {
+  const md = runLogMarkdown(new Date("2000-01-01T09:00:00.000Z"));
+  assert.match(md, /Ran unattended for \| \*\*\d+\.\d{2} h\*\*/);
+  assert.match(md, /Crashes survived \/ runs resumed \| 1 \/ 1/);
+  assert.match(md, /## Every cycle/);
+  assert.match(md, /picked up again from step 4 of 6/);
 });
