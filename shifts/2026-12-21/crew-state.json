@@ -1,5 +1,5 @@
 {
-  "cursor": "2026-12-21T05:52:29Z",
+  "cursor": "2026-12-21T09:02:57Z",
   "triaged": {
     "1": {
       "decision": {
@@ -399,6 +399,37 @@
       ],
       "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
       "at": "2026-12-21T07:51:14.354Z"
+    },
+    "14": {
+      "decision": {
+        "number": 14,
+        "type": "question",
+        "priority": "P3",
+        "labels": [
+          "question",
+          "P3-low"
+        ],
+        "area": "deployment",
+        "summary": "User asks whether TinyShop can be deployed on Vercel/serverless and whether a deployment guide exists. A maintainer can answer this, and it may point to a gap in the deployment docs.",
+        "duplicateOf": null,
+        "missingInfo": [],
+        "suggestedReply": "Thanks for the question! I can't confirm yet whether TinyShop runs on Vercel or other serverless platforms, and I don't see a deployment guide for it. A maintainer can weigh in on compatibility. If you try it yourself, sharing what you find would help others with the same question.",
+        "confidence": 0.8,
+        "source": "crew",
+        "reviewNotes": "Labels and P3 priority are fine, and it isn't a duplicate. The draft asked the user for more details in the reply, but missingInfo was empty and needs-info wasn't set. The question can be answered without that, so I removed the ask. I also removed the implied commitment that a maintainer would look into it. Confidence lowered slightly."
+      },
+      "title": "Can I deploy this on Vercel?",
+      "url": "https://github.com/dreameterftw/night-shit-sandbox/issues/14",
+      "updatedAt": "2026-12-21T09:02:57Z",
+      "labelsApplied": [
+        "question",
+        "P3-low",
+        "triaged-by-night-shift"
+      ],
+      "needsHuman": false,
+      "reasons": [],
+      "runId": "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef",
+      "at": "2026-12-21T09:15:18.956Z"
     }
   },
   "proposals": {
@@ -656,6 +687,20 @@
       },
       "createdAt": "2026-12-21T07:51:14.352Z",
       "runId": "workflow_run_361ccd9b-ae53-4e91-a0c9-56e3a25979c0",
+      "status": "pending"
+    },
+    "comment:14": {
+      "id": "comment:14",
+      "kind": "comment",
+      "title": "Reply on #14",
+      "detail": "Thanks for the question! I can't confirm yet whether TinyShop runs on Vercel or other serverless platforms, and I don't see a deployment guide for it. A maintainer can weigh in on compatibility. If you try it yourself, sharing what you find would help others with the same question.",
+      "issueNumber": 14,
+      "payload": {
+        "body": "Thanks for the question! I can't confirm yet whether TinyShop runs on Vercel or other serverless platforms, and I don't see a deployment guide for it. A maintainer can weigh in on compatibility. If you try it yourself, sharing what you find would help others with the same question.",
+        "labels": []
+      },
+      "createdAt": "2026-12-21T09:15:18.955Z",
+      "runId": "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef",
       "status": "pending"
     }
   },
@@ -939,6 +984,7 @@
     "workflow_run_e34525d2-392b-49a6-9c98-90e68a934ab9",
     "workflow_run_c9cb53b5-3ece-40da-8c2b-be737e5a52f8",
     "workflow_run_10c5dc6f-a1ba-444c-ad96-3b5f87fe9806",
-    "workflow_run_dd36e65c-bed2-4e98-92ec-3e504432055f"
+    "workflow_run_dd36e65c-bed2-4e98-92ec-3e504432055f",
+    "workflow_run_0dc860b4-f290-44ac-8f85-8cd146ff74ef"
   ]
 }
