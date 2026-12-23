@@ -70,7 +70,7 @@ function startOmega(): void {
     omega = null;
     if (shuttingDown) return;
     const why = intentionalKill ? "the plug was pulled (demo)" : `Omega exited unexpectedly (code ${code})`;
-    journal({ kind: "crash_detected", message: `${clock()}: the process stopped: ${why}` });
+    journal({ kind: "crash_detected", message: `the process stopped: ${why}` });
     intentionalKill = false;
     restarts += 1;
     setTimeout(() => {
@@ -117,7 +117,7 @@ async function recoverInterrupted(): Promise<void> {
       journal({
         kind: "run_resumed",
         runId: run.id,
-        message: `${clock()}: picked up again from step ${next} of ${STEPS.length} (${STEP_NAMES[STEPS[next - 1]]}); ${done} finished step(s) were not repeated`,
+        message: `picked up again from step ${next} of ${STEPS.length} (${STEP_NAMES[STEPS[next - 1]]}); ${done} finished step(s) were not repeated`,
         data: { fromStep: next, completed: done },
       });
     }
@@ -384,9 +384,6 @@ const server = createServer((req, res) => {
 // ------------------------------------------------------------------ helpers + boot
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
-}
-function clock(): string {
-  return new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 }
 function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);

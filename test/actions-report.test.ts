@@ -113,8 +113,8 @@ test("morning report counts the night and lists crashes, resumes and pending wor
   store.saveShift({ status: "ended", startedAt: "2000-01-01T00:00:00.000Z", endsAt: "2000-01-01T08:00:00.000Z", intervalMin: 15, cronId: null, repo: "o/r" });
   store.journal({ kind: "issue_triaged", message: "#1 → bug P2", data: { number: 1 } });
   store.journal({ kind: "cycle_finished", message: "done", data: { labelled: 1 } });
-  store.journal({ kind: "crash_detected", message: "03:12: the process stopped" });
-  store.journal({ kind: "run_resumed", message: "03:13: picked up again from step 4 of 6" });
+  store.journal({ kind: "crash_detected", message: "the process stopped" });
+  store.journal({ kind: "run_resumed", message: "picked up again from step 4 of 6" });
   store.updateCrewState((s) => {
     s.proposals["escalate:9"] = proposal({ id: "escalate:9", kind: "escalate", title: "P0 on #9" });
     s.triaged["1"] = {
